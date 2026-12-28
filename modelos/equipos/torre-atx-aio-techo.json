@@ -1,8 +1,8 @@
 {
   "$schema": "../../esquemas/equipo.schema.json",
   "id": "torre-atx-aio-techo",
-  "nombre": "Torre ATX genérica · AIO en el techo",
   "autor": "Nahuel404",
+  "plantilla": true,
   "gabinete": "generico-torre-atx",
   "placa": "generica-atx",
   "cpu": "generica-8-nucleos-120w",

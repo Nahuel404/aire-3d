@@ -1,0 +1,15 @@
+{
+  "$schema": "../../esquemas/refrigeracion.schema.json",
+  "id": "generica-perfil-bajo",
+  "nombre": "Cooler de perfil bajo genérico",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "tipo": "aire",
+  "torre": {"ancho": 92, "profundidad": 45, "alto": 67, "base": 20},
+  "perdida": {"a": 6, "b": 5},
+  "ventilador": "generico-92x15",
+  "rpmTipica": 2000,
+  "termico": {"UA": 7, "vref": 1.5, "C": 200},
+  "notas": "No es un producto real. Aproxima un cooler bajo como una torre corta: sirve para gabinetes finos."
+}

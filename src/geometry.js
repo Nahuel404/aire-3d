@@ -43,7 +43,7 @@ export function buildModel(c) {
     }
     cs.forEach((q, i) => { q[pn.ax] = wall + inn * (gap + f.t / 2); F(mt.id, cs.length > 1 ? i + 1 : 0, pn.ax, q, dir(pn, f), mt.tamano) })
   }
-  if (c.hx.tipo === 'aire') { const x = c.hx, a = [q.x - x.t / 2, q.y - x.w / 2, zb + x.base], e = [q.x + x.t / 2, q.y + x.w / 2, zb + x.top], f = c.fans.cooler; m.hx = { tipo: 'aire', a, b: e, ax: 0, hi: 0, inner: e[0], wall: a[0], out: -1 }; F('cooler', 0, 0, [e[0] + f.t / 2, q.y, zb + Math.max(x.base + 60, x.top - 62)], f.dir, 120) }
+  if (c.hx.tipo === 'aire') { const x = c.hx, a = [q.x - x.t / 2, q.y - x.w / 2, zb + x.base], e = [q.x + x.t / 2, q.y + x.w / 2, zb + x.top], f = c.fans.cooler; m.hx = { tipo: 'aire', a, b: e, ax: 0, hi: 0, inner: e[0], wall: a[0], out: -1 }; F('cooler', 0, 0, [e[0] + f.t / 2, q.y, zb + Math.max(x.base + 2 + f.size / 2, x.top - f.size / 2 - 2)], f.dir, f.size) }
   const g = m.gpu; G.pos.forEach((u, i) => F('gpu', G.pos.length > 1 ? i + 1 : 0, 1, [G.len * u, g.y0 + 6, (g.z0 + g.z1) / 2], 1, G.fanD))
   { const r = m.psu.a.map((v, i) => (v + m.psu.b[i]) / 2); r[pa.ax] = m.psu.in + (pa.hi ? -14 : 14); F('fuente', 0, pa.ax, r, pa.hi ? -1 : 1, 140) }
   // Resistencias distribuidas: mangueras y cables (menores que la celda => arrastre equivalente)

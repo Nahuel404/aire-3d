@@ -2,6 +2,7 @@
   "$schema": "../../esquemas/gabinete.schema.json",
   "id": "solarmax-cm-w300",
   "nombre": "Solarmax CM-W300",
+  "corto": "CM-W300",
   "autor": "Nahuel404",
   "estado": "estimado",
   "fuentes": ["https://solarmax.lat/productos/gabinetes/gaming/cm-w300/"],

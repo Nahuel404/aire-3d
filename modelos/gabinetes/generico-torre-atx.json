@@ -2,6 +2,7 @@
   "$schema": "../../esquemas/gabinete.schema.json",
   "id": "generico-torre-atx",
   "nombre": "Torre ATX genérica",
+  "corto": "Torre ATX",
   "autor": "Nahuel404",
   "estado": "estimado",
   "fuentes": [],

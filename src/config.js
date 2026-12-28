@@ -30,12 +30,12 @@ export function resolver(eq, cat = CAT) {
   for (const t of g.tabiques ?? []) for (const a of t.aberturas ?? []) if (a.perforado) open[a.id] = perf(a.nombre, a.perforado, a.filtro)
   open['gpu-laterales'] = perf('GPU: laterales', gpu.laterales); open['gpu-backplate'] = perf('GPU: backplate', gpu.backplate)
   for (const m of g.montajes) {
-    if (aio && m.id === rf.montaje) fans[m.id] = fan(`Radiador (${m.nombre.toLowerCase()})`, pick('ventiladores', ref.ventilador), true, rf.sentido ?? 'sale', rf.rpm, { rad: true })
-    else { const v = eq.ventiladores[m.id]; fans[m.id] = fan(m.nombre, pick('ventiladores', v?.modelo ?? m.sugerido ?? 'generico-120x25'), !!v, v?.sentido ?? (m.panel === 'techo' || m.panel === 'trasera' ? 'sale' : 'entra'), v?.rpm ?? 1200) }
+    if (aio && m.id === rf.montaje) fans[m.id] = fan(`Radiador (${m.nombre.toLowerCase()})`, pick('ventiladores', ref.ventilador), true, rf.sentido ?? 'sale', rf.rpm, { rad: true, modelo: ref.ventilador })
+    else { const v = eq.ventiladores[m.id]; fans[m.id] = fan(m.nombre, pick('ventiladores', v?.modelo ?? m.sugerido ?? 'generico-120x25'), !!v, v?.sentido ?? (m.panel === 'techo' || m.panel === 'trasera' ? 'sale' : 'entra'), v?.rpm ?? 1200, { modelo: v?.modelo ?? m.sugerido ?? 'generico-120x25' }) }
     Object.assign(fans[m.id], { mount: m.id, panel: m.panel, size: m.tamano, count: m.centros.length })
   }
-  if (!aio) fans.cooler = fan('Cooler de CPU', pick('ventiladores', ref.ventilador), true, 'sale', rf.rpm, { size: 120, count: 1 })
-  fans.gpu = fan('GPU', { ...gpu.ventiladores, espesor: 12 }, true, 'entra', gpu.rpmTipica, { count: gpu.ventiladores.posiciones.length })
+  if (!aio) fans.cooler = fan('Cooler de CPU', pick('ventiladores', ref.ventilador), true, 'sale', rf.rpm, { size: pick('ventiladores', ref.ventilador).tamano, count: 1 })
+  fans.gpu = fan('GPU', { ...gpu.ventiladores, espesor: 12 }, true, 'entra', aj.gpuRpm ?? gpu.rpmTipica, { count: gpu.ventiladores.posiciones.length })
   fans.fuente = fan('Fuente', psu.ventilador, true, 'entra', psu.rpmTipica, { count: 1 })
   return {
     v: 2, eq: clone(eq), h: 5, glass: g.paneles.vidrio.material !== 'abierto', tamb: 25, turb: true, buoy: true,
@@ -65,9 +65,11 @@ export const defaults = (id = DEFECTO) => resolver(CAT.equipos[id])
 
 // Cambiar una pieza de un equipo. Al cambiar de gabinete se usan los ventiladores que trae de fábrica.
 export function conPieza(eq, k, id, cat = CAT) {
-  const e = clone(eq); delete e.mediciones; e.id = 'personalizado'; e.nombre = 'Equipo personalizado'
+  const e = clone(eq); delete e.mediciones; delete e.plantilla; e.id = 'personalizado'
   if (k === 'refrigeracion') e.refrigeracion = { modelo: id, rpm: cat.refrigeracion[id].rpmTipica }; else e[k] = id
-  if (k === 'gabinete') { const g = cat.gabinetes[id]; e.ajustes = {}; delete e.cables; e.mangueras = []; e.ventiladores = {}; for (const m of g.montajes) if (m.deFabrica) e.ventiladores[m.id] = { modelo: m.sugerido ?? 'generico-120x25', sentido: m.deFabrica, rpm: 1200 }; delete e.refrigeracion.montaje }
+  if (k === 'gabinete') { const g = cat.gabinetes[id]; e.ajustes = {}; delete e.cables; e.mangueras = []; e.ventiladores = {}; for (const m of g.montajes) if (m.deFabrica) e.ventiladores[m.id] = { modelo: m.sugerido ?? 'generico-120x25', sentido: m.deFabrica, rpm: 1200 }; delete e.refrigeracion.montaje
+    // si la placa actual no entra, se usa una genérica del formato más grande que admita
+    if (!g.placa.formatos.includes(cat.placas[e.placa]?.formato)) e.placa = Object.values(cat.placas).filter(p => p.id.startsWith('generica-') && g.placa.formatos.includes(p.formato)).sort((a, b) => b.alto - a.alto)[0]?.id ?? e.placa }
   if (k === 'placa' || k === 'gpu') { e.ajustes = {}; delete e.cables }
   const r = cat.refrigeracion[e.refrigeracion.modelo], g = cat.gabinetes[e.gabinete]
   if (r.tipo === 'aio' && !e.refrigeracion.montaje) { const m = g.montajes.filter(m => m.radiador >= r.radiador.medida).sort((a, b) => !!e.ventiladores[a.id] - !!e.ventiladores[b.id])[0]; if (!m) throw new Error(`${g.nombre} no admite un radiador de ${r.radiador.medida} mm`); e.refrigeracion.montaje = m.id; e.refrigeracion.sentido = m.panel === 'frente' ? 'entra' : 'sale'; delete e.ventiladores[m.id]; e.mangueras = [] }

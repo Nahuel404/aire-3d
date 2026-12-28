@@ -2,6 +2,7 @@
   "$schema": "../../esquemas/gpu.schema.json",
   "id": "msi-rtx-5070-ventus-2x-oc",
   "nombre": "MSI GeForce RTX 5070 Ventus 2X OC",
+  "corto": "RTX 5070",
   "autor": "Nahuel404",
   "estado": "estimado",
   "fuentes": ["https://www.noobfeed.com/hardware/rtx5070-two-fan-vs-three-fan-comparion"],

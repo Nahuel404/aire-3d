@@ -1,28 +1,45 @@
-# Sumar tu gabinete o componente
+# Aportar a Aire 3D
 
-Cada gabinete, placa, GPU, cooler, ventilador, fuente o equipo es **un archivo JSON** en `modelos/`. No hace falta tocar el código del simulador.
+Gracias por sumarte. No hace falta programar ni saber de fluidos: casi todo son archivos JSON con medidas.
 
-## En cinco pasos
+## Qué querés hacer
 
-1. **Elegí el modelo más parecido** en [la app](https://nahuel404.github.io/aire-3d/), panel `00 EQUIPO`, y abrí `[EDITAR JSON]`.
+| Quiero… | Cómo |
+|---|---|
+| **Mostrar mi PC** a alguien | Elegí tus piezas en [la app](https://nahuel404.github.io/aire-3d/) y usá `[COMPARTIR]`. El enlace lleva todo; no hay que subir nada |
+| **Sumar mis temperaturas reales** | [Este formulario](https://github.com/Nahuel404/aire-3d/issues/new?template=medicion.yml), o un pull request. Es lo que más ayuda |
+| **Sumar un gabinete o una pieza** | Un pull request con un archivo, como se explica abajo. Si no te llevás con GitHub, [pedilo acá](https://github.com/Nahuel404/aire-3d/issues/new?template=pieza.yml) |
+| **Cambiar el código** | Abrí un issue primero si es algo grande |
+
+## Sumar un gabinete o una pieza
+
+1. En la app, armá algo parecido a lo tuyo y abrí `[EDITAR JSON]`.
 2. Cambiá `id`, `nombre`, `autor` (tu usuario de GitHub) y las medidas. `[PROBAR EN 3D]` marca los errores y lo arma al instante.
-3. Hacé un fork del repo y guardá el archivo como `modelos/<carpeta>/<id>.json`.
-4. Si es un gabinete, sumá también **un equipo** en `modelos/equipos/` que lo use. Sin eso no se puede probar.
-5. Corré las pruebas y mandá el pull request:
+3. Hacé un fork y guardá el archivo como `modelos/<carpeta>/<id>.json`.
+4. Corré las pruebas y mandá el pull request:
 
 ```
 npm install
-npm run validar   # formato, referencias y colisiones. No necesita placa de video
-npm run probar    # opcional: corre el solver unos pasos por equipo
+npm run validar          # formato, repetidos y colisiones. No necesita placa de video
+npm run probar -- <id>   # opcional: corre el solver con tu gabinete o equipo
 ```
 
-No incluyas `index.html` en el pull request: se regenera solo al aceptarlo. GitHub corre las mismas pruebas y marca cada problema en su archivo.
+**No tenés que subir tu PC completa.** Cada gabinete se prueba solo, con piezas genéricas.
+
+No incluyas `index.html` en el pull request: se regenera al aceptarlo. GitHub corre las mismas pruebas y marca cada problema en su archivo.
+
+### Nombres
+
+- **`id`**: sale de marca y modelo, en minúsculas y con guiones: `fractal-north`, `noctua-nf-a12x25-pwm`. Es el nombre del archivo y no puede tener palabras que no estén en `nombre`.
+- **`nombre`**: completo, como lo vende el fabricante. No puede repetirse.
+- **`corto`** (gabinetes, GPU y CPU): lo que diría cualquiera, hasta 24 letras: `RTX 5070`, `Ryzen 5 5600XT`, `North`. Con eso la app arma el nombre de los equipos.
+- **Antes de crear una pieza, buscá si ya está.** El control avisa si la tuya se parece mucho a otra. Dos versiones de la misma GPU con distinto disipador sí son piezas distintas.
 
 ## Regla estricta: el equipo por defecto no se cambia
 
 El simulador abre por defecto con `cm-w300-rtx-5070`. Un pull request que cambie eso, o que modifique ese equipo, alguna de sus piezas o `.github/`, falla el control **Equipo por defecto** y no se acepta. ¿Querés corregir o variar una de esas piezas? Creá un archivo nuevo con otro `id`, o abrí un issue.
 
-Para compartir tu equipo ya abierto, usá el link `https://nahuel404.github.io/aire-3d/#equipo=<id-de-tu-equipo>`.
+Para mostrar cualquier otro equipo ya abierto, usá `[COMPARTIR]` o, si está en el catálogo, `https://nahuel404.github.io/aire-3d/#equipo=<id>`.
 
 ## Dónde va cada cosa
 
@@ -35,7 +52,7 @@ Para compartir tu equipo ya abierto, usá el link `https://nahuel404.github.io/a
 | `refrigeracion` | AIO (`"tipo": "aio"`) o cooler de torre (`"tipo": "aire"`) |
 | `ventiladores` | rpm, caudal, presión y, si la tenés, la curva real |
 | `fuentes`, `memorias` | Medidas y ventilador; alto y largo |
-| `equipos` | Una PC completa: qué piezas usa, a qué rpm y con qué potencias |
+| `equipos` | PCs con mediciones reales: qué piezas usan, a qué rpm y con qué potencias |
 
 `esquemas/` define todos los campos. Con VS Code, el `"$schema"` de cada archivo te da autocompletado, descripciones y errores mientras escribís.
 
@@ -97,16 +114,22 @@ Los rectángulos son `[mín1, mín2, máx1, máx2]` y los círculos `[centro1, c
 
 ## Equipos y mediciones reales
 
-Es lo más valioso que podés aportar: permite calibrar el modelo. Dejá la PC 20 minutos en la misma carga, anotá los valores de HWiNFO y la temperatura de la habitación:
+`modelos/equipos/` guarda **PCs con temperaturas medidas**. Sirven para saber cuánto se equivoca el simulador y corregirlo. Una PC sin medir se comparte con `[COMPARTIR]`, no se sube.
+
+**Cómo medir:** dejá la PC 20 minutos en la misma carga y anotá los valores de HWiNFO y la temperatura de la habitación. Obligatorios: `autor`, `fecha`, `ambiente`, `gpuWatts` y `gpuTemp`.
 
 ```json
 "mediciones": [
-  {"fecha": "2026-12-28", "ambiente": 26, "gpuWatts": 248, "gpuTemp": 71, "gpuRpm": 1850,
+  {"autor": "tu-usuario", "fecha": "2026-12-28", "ambiente": 26, "gpuWatts": 248, "gpuTemp": 71, "gpuRpm": 1850,
    "cpuWatts": 58, "cpuTemp": 62, "notas": "Cyberpunk 2077, 20 minutos, HWiNFO"}
 ]
 ```
 
-La app las muestra al lado de lo que calcula.
+**Si tu equipo ya existe, sumá tu medición a ese archivo.** Dos equipos son el mismo si coinciden las piezas, la refrigeración y los ventiladores; no importan las rpm, las potencias ni los cables. El control rechaza los repetidos y te dice cuál es el original. En la app, `[EDITAR JSON]` → `equipos` ya te da el archivo que corresponde: el existente con un lugar para tu medición, o uno nuevo.
+
+**El nombre no se escribe:** la app lo arma con las piezas, por ejemplo `CM-W300 · Ryzen 5 5600XT · RTX 5070 · AIO 240 lateral`. Si dos quedan iguales, agrega sola lo que los diferencia.
+
+Para el equipo por defecto, mandá la medición por el formulario: ese archivo no se toca por pull request.
 
 ## Cables y mangueras
 

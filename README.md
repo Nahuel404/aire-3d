@@ -8,9 +8,13 @@ Simulador CFD del flujo de aire y las temperaturas dentro del gabinete de una PC
 - Ventiladores con curva presión-caudal, chapas y filtros como medios porosos, radiadores, coolers de torre y nodos térmicos.
 - Catálogo de gabinetes y componentes en JSON, abierto a aportes.
 
-## ¿Tu gabinete no está?
+## Tu PC
 
-Se suma con un archivo JSON, sin programar. La guía está en **[CONTRIBUTING.md](CONTRIBUTING.md)**. Las mediciones reales de temperatura son especialmente bienvenidas.
+- **Simularla y compartirla:** elegí tus piezas y usá `[COMPARTIR]`. No hay que subir nada.
+- **¿Falta tu gabinete o una pieza?** Se suma con un archivo JSON, sin programar.
+- **¿Mediste temperaturas?** Es el aporte más valioso: permite saber cuánto se equivoca el simulador.
+
+Todo está explicado en **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 
 ## Qué tan confiable es
 
@@ -20,7 +24,7 @@ Sirve para **comparar configuraciones** entre sí. Los valores absolutos depende
 
 ```
 npm install
-npm run validar   # modelos: formato, referencias, colisiones
+npm run validar   # modelos: formato, repetidos, colisiones
 npm run build     # genera index.html y dist/aire-3d-cfd.html
 npm run probar    # solver real por equipo; en Linux sin placa necesita mesa-vulkan-drivers
 ```
@@ -29,6 +33,7 @@ npm run probar    # solver real por equipo; en Linux sin placa necesita mesa-vul
 |---|---|
 | `modelos/`, `esquemas/` | Catálogo y su formato |
 | `src/config.js`, `src/esquema.js` | Arma la configuración desde el catálogo; validación |
+| `src/equipos.js` | Nombres, repetidos, buscador y enlaces |
 | `src/geometry.js` | Geometría, colisiones, malla graduada y materiales |
 | `src/wgsl.js`, `src/solver.js` | Núcleos numéricos y su orquestación |
 | `src/validate.js` | Pruebas de física dentro de la app |

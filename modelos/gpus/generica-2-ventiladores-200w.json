@@ -1,0 +1,20 @@
+{
+  "$schema": "../../esquemas/gpu.schema.json",
+  "id": "generica-2-ventiladores-200w",
+  "nombre": "GPU genérica de 2 ventiladores, 200 W",
+  "corto": "GPU 200 W",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "notas": "No es un producto real. Plantilla para placas compactas de doble ventilador.",
+  "largo": 240,
+  "ancho": 120,
+  "grosor": 42,
+  "pasoDeAire": 50,
+  "ventiladores": {"posiciones": [0.27, 0.73], "aspas": 90, "cubo": 34, "rpmNominal": 3000, "caudalMax": 40, "presionMax": 60},
+  "rpmTipica": 1700,
+  "potencia": {"tipica": 200, "maxima": 260},
+  "termico": {"UA": 14, "vref": 2.5, "C": 380, "R": 0.07},
+  "laterales": {"area": 0.6, "agujero": 5, "espesor": 1.5},
+  "backplate": {"area": 0.45, "agujero": 5, "espesor": 1.5}
+}

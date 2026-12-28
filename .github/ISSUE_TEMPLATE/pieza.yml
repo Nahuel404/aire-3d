@@ -1,0 +1,19 @@
+name: Falta un gabinete o una pieza
+description: Pedí que se agregue, con los datos que tengas.
+title: "Falta: "
+labels: [pieza]
+body:
+  - type: dropdown
+    id: tipo
+    attributes: { label: Qué falta, options: [Gabinete, Placa de video, Placa madre, CPU, Refrigeración, Ventilador, Fuente, Memoria] }
+    validations: { required: true }
+  - type: input
+    id: modelo
+    attributes: { label: Marca y modelo exactos }
+    validations: { required: true }
+  - type: input
+    id: ficha
+    attributes: { label: Link a la ficha del fabricante }
+  - type: textarea
+    id: medidas
+    attributes: { label: Medidas y fotos propias, description: "Para gabinetes ayudan una foto de cada panel con una regla y dónde van los ventiladores. No subas fotos ni planos del fabricante." }

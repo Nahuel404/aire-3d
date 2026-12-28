@@ -1,6 +1,7 @@
 // Aplicación: une motor, render e interfaz. El tiempo físico avanza por lotes de pasos, independiente de los FPS.
 import { CATALOGO, ESQUEMAS, FIRMA } from 'catalogo'
 import { defaults, clone, escenarios, resolver, conPieza, setCatalog, CAT, AIR } from './config.js'
+import { aEquipo, aEnlace, deEnlace } from './equipos.js'
 import { validarEsquema, reglas } from './esquema.js'
 import { buildModel } from './geometry.js'
 import { Solver, initGPU, cfm } from './solver.js'
@@ -20,7 +21,9 @@ class App {
     if (!he) try { const q = JSON.parse(localStorage.getItem('aire3d-cfg')); if (q?.cfg?.v === 2) { let c = q.cfg; if (q.firma !== FIRMA) c = Object.assign(resolver(CAT.equipos[c.eq.id] ?? c.eq), { h: c.h, tamb: c.tamb }); if (!buildModel(c).issues.some(i => i.level === 'error') && c.h >= 2.5) { this.cfg = c; this.name = q.firma === FIRMA ? q.name : this.name } } } catch { }
     { const h = parseFloat(hp.get('h')); if (h >= 1.25 && h <= 20) this.cfg.h = h } this.duty = 90; this.fps = 60; this.autoPause = true; this.batchN = 2; this.running = true; this.rate = 0; this.saved = []; this.dev = dev; try { this.saved = JSON.parse(localStorage.getItem('aire3d') ?? '[]') } catch { } }
   async start() {
-    this.sim = new Solver(this.dev); this.ren = new Renderer(this.dev, $('cv'), this.sim); this.sim.build(this.cfg); this.ren.setModel(); this.ui = new UI(this); this.ui.issues(this.sim.model.issues); this.clear()
+    const pc = new URLSearchParams(location.hash.slice(1)).get('pc'); let aviso = null // PC recibida por enlace: se valida como cualquier modelo
+    if (pc) try { const q = await deEnlace(pc), e = validarEsquema(q, ESQUEMAS.equipos), E = e.length ? e : reglas('equipos', q, CAT); if (E.length) throw new Error(E[0]); const c = resolver(q); c.h = this.cfg.h; if (buildModel(c).issues.some(i => i.level === 'error')) throw new Error('las piezas no entran en el gabinete'); this.cfg = c; this.name = 'A · Configuración original' } catch (e) { aviso = 'No pude abrir la PC del enlace: ' + e.message }
+    this.sim = new Solver(this.dev); this.ren = new Renderer(this.dev, $('cv'), this.sim); this.sim.build(this.cfg); this.ren.setModel(); this.ui = new UI(this); this.ui.issues(aviso ? [{ level: 'warn', msg: aviso }, ...this.sim.model.issues] : this.sim.model.issues); this.clear()
     const mq = matchMedia('(prefers-color-scheme: dark)'), th = () => { const p = s => { const c = getComputedStyle(document.documentElement).getPropertyValue(s).trim().slice(1), h = c.length === 3 ? [...c].map(x => x + x) : c.match(/../g); return h.map(x => parseInt(x, 16) / 255) }; this.theme = { bg: p('--bg'), fg: p('--fg') } }; th(); mq.addEventListener('change', th)
     new MutationObserver(th).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     const cv = $('cv'), rs = () => { const d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.max(1, cv.clientWidth * d | 0); cv.height = Math.max(1, cv.clientHeight * d | 0) }; new ResizeObserver(rs).observe(cv); rs()
@@ -45,8 +48,13 @@ class App {
   probarModelo(col, txt) { // valida y carga un modelo escrito en el editor
     let o; try { o = JSON.parse(txt) } catch (e) { return ['no es un JSON válido: ' + e.message] } const cat = { ...CAT, [col]: { ...CAT[col], [o?.id]: o } }, E = errores(col, o, cat); if (E.length) return E
     const e = clone(this.cfg.eq); let q; try { if (col === 'equipos') q = o; else if (col === 'ventiladores') { q = e; for (const v of Object.values(q.ventiladores)) v.modelo = o.id } else if (col === 'memorias') { q = e; q.memoria.modelo = o.id } else { const k = { gabinetes: 'gabinete', placas: 'placa', cpus: 'cpu', gpus: 'gpu', fuentes: 'fuente', refrigeracion: 'refrigeracion' }[col], same = (k === 'refrigeracion' ? e.refrigeracion.modelo : e[k]) === o.id; q = same ? e : conPieza(e, k, o.id, cat) }
-      if (col !== 'equipos') q = { ...q, id: 'personalizado', nombre: 'Equipo personalizado' }; const R = reglas('equipos', q, cat); if (R.length) return R; const err = buildModel(resolver(q, cat)).issues.filter(i => i.level === 'error').map(i => i.msg); if (err.length) return err } catch (x) { return [x.message] }
+      if (col !== 'equipos') q = { ...q, id: 'personalizado' }; const R = reglas('equipos', q, cat); if (R.length) return R; const err = buildModel(resolver(q, cat)).issues.filter(i => i.level === 'error').map(i => i.msg); if (err.length) return err } catch (x) { return [x.message] }
     CAT[col][o.id] = o; const M = mios(); (M[col] ??= {})[o.id] = o; try { localStorage.setItem(MIOS, JSON.stringify(M)) } catch { } this.ui.eqKey = null; this.usar(q); return []
+  }
+  async enlace() { // siempre apunta a la versión pública salvo que se esté usando una copia propia en la web
+    const e = aEquipo(this.cfg), pub = 'https://nahuel404.github.io/aire-3d/', own = location.protocol === 'https:' && /\.github\.io$/.test(location.hostname), M = mios()
+    const usa = [['gabinetes', e.gabinete], ['placas', e.placa], ['cpus', e.cpu], ['gpus', e.gpu], ['fuentes', e.fuente], ['memorias', e.memoria.modelo], ['refrigeracion', e.refrigeracion.modelo], ...Object.values(e.ventiladores).map(v => ['ventiladores', v.modelo])]
+    return { url: `${own ? location.origin + location.pathname : pub}#pc=${await aEnlace(e)}`, faltan: [...new Set(usa.filter(([c, i]) => M[c]?.[i]).map(x => x[1]))], dentro: !own }
   }
   olvidarModelos() { try { localStorage.removeItem(MIOS); localStorage.removeItem('aire3d-cfg') } catch { } }
   load(p, rpm) { Object.assign(this.cfg.power, p); this.cfg.fans.gpu.rpm = rpm; this.ui.sync(); this.param() }

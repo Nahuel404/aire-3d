@@ -1,0 +1,15 @@
+{
+  "$schema": "../../esquemas/ventilador.schema.json",
+  "id": "generico-92x15",
+  "nombre": "Genérico slim 92 × 15 mm",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "tamano": 92,
+  "espesor": 15,
+  "aspas": 86,
+  "cubo": 36,
+  "rpmNominal": 2500,
+  "caudalMax": 30,
+  "presionMax": 17
+}

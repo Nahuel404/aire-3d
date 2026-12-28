@@ -2,6 +2,7 @@
   "$schema": "../../esquemas/cpu.schema.json",
   "id": "amd-ryzen-5-5600xt",
   "nombre": "AMD Ryzen 5 5600XT",
+  "corto": "Ryzen 5 5600XT",
   "autor": "Nahuel404",
   "estado": "estimado",
   "fuentes": [],

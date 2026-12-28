@@ -1,8 +1,8 @@
 {
   "$schema": "../../esquemas/equipo.schema.json",
   "id": "torre-atx-cooler-de-aire",
-  "nombre": "Torre ATX genérica · cooler de aire",
   "autor": "Nahuel404",
+  "plantilla": true,
   "gabinete": "generico-torre-atx",
   "placa": "generica-atx",
   "cpu": "generica-8-nucleos-120w",

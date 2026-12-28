@@ -1,0 +1,37 @@
+name: Temperaturas reales de mi PC
+description: Sumá lo que mediste. No hace falta programar.
+title: "Medición: "
+labels: [medición]
+body:
+  - type: markdown
+    attributes:
+      value: "Dejá la PC 20 minutos en la misma carga antes de anotar. Lo que cargues queda público."
+  - type: input
+    id: enlace
+    attributes: { label: Enlace de tu PC, description: "En la app, elegí tus piezas, ajustá las rpm y tocá [COMPARTIR]. Si falta alguna pieza, elegí la más parecida y aclaralo abajo.", placeholder: "https://nahuel404.github.io/aire-3d/#pc=..." }
+    validations: { required: true }
+  - type: input
+    id: ambiente
+    attributes: { label: Temperatura de la habitación (°C) }
+    validations: { required: true }
+  - type: input
+    id: gputemp
+    attributes: { label: Temperatura de la GPU (°C) }
+    validations: { required: true }
+  - type: input
+    id: gpuwatts
+    attributes: { label: Consumo de la GPU (W) }
+    validations: { required: true }
+  - type: input
+    id: gpurpm
+    attributes: { label: rpm de la GPU }
+  - type: input
+    id: cpu
+    attributes: { label: "CPU: temperatura (°C) y consumo (W)" }
+  - type: input
+    id: liquido
+    attributes: { label: Temperatura del líquido (°C), description: Sólo si tu AIO la informa. }
+  - type: textarea
+    id: notas
+    attributes: { label: Cómo mediste, description: "Juego o prueba, cuánto tiempo, programa usado, y si los paneles estaban puestos." }
+    validations: { required: true }

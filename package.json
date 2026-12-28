@@ -13,5 +13,8 @@
   },
   "optionalDependencies": {
     "webgpu": "^0.6.2"
+  },
+  "dependencies": {
+    "aire-cfd": "github:Nahuel404/aire-cfd#23f3aceec742d6d8687b0534501091c31ad88637"
   }
 }

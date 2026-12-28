@@ -176,4 +176,4 @@ Los cables no chocan con las piezas: si uno atraviesa la GPU, el control no lo m
 
 ## Cambios en el código
 
-`src/geometry.js` arma cualquier gabinete desde el JSON y `src/wgsl.js` tiene la física. Si tu gabinete no se puede describir con el formato (GPU vertical, placa invertida, placa horizontal), abrí un issue antes: hay que ampliar el esquema. Al mandar un aporte aceptás que se publique con la licencia MIT del proyecto.
+`src/geometry.js` arma cualquier gabinete desde el JSON y la física está en [aire-cfd](https://github.com/Nahuel404/aire-cfd), en otro repo. Si tu gabinete no se puede describir con el formato (GPU vertical, placa invertida, placa horizontal), abrí un issue antes: hay que ampliar el esquema. Al mandar un aporte aceptás que se publique con la licencia MIT del proyecto.

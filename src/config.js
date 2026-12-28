@@ -1,12 +1,10 @@
 // Constantes, armado de la configuración a partir de los modelos JSON y escenarios.
 // Longitudes en mm. En los modelos, y = 0 es la base del gabinete; en el solver, el escritorio.
-export const CFM = 4.719474e-4            // m³/s por CFM
-export const AIR = { rho: 1.184, mu: 1.85e-5, cp: 1005, k: 0.026, g: 9.81 }
+import { CFM, AIRE as AIR, CURVA_GENERICA as GENERIC } from 'aire-cfd'
+export { CFM, AIR, GENERIC }
 export const PORT = { front: 1, roof: 2, floor: 3, rear: 4, other: 5 }
 export const PORT_NAMES = ['', 'Frontal', 'Techo', 'Piso', 'Trasera', 'Otras']
 
-// Curva normalizada típica de ventilador axial de PC: [Q/Qmax, P/Pmax]. ESTIMACIÓN: forma genérica, no medida.
-export const GENERIC = [[0, 1], [0.15, 0.85], [0.3, 0.72], [0.45, 0.64], [0.6, 0.5], [0.75, 0.33], [0.9, 0.13], [1, 0]]
 
 export const clone = o => JSON.parse(JSON.stringify(o))
 export const merge = (a, b) => { for (const k in b) if (k in a) { if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) merge(a[k], b[k] ?? {}); else if (b[k] !== undefined && (a[k] === null || typeof a[k] === typeof b[k])) a[k] = b[k] } return a }

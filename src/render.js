@@ -1,6 +1,6 @@
 // Render: WebGPU directo sobre los mismos buffers del solver (sin copias). Sólo lee los campos; nunca los modifica.
 import { spline } from './geometry.js'
-import { DECL } from './wgsl.js'
+import { DECL } from 'aire-cfd'
 export const GROUPS = [['case', 'Gabinete'], ['glass', 'Vidrio'], ['mesh', 'Perforados'], ['board', 'Placa y RAM'], ['gpu', 'GPU'], ['aio', 'Radiador y bloque'], ['hose', 'Mangueras'], ['psu', 'Fuente'], ['fan', 'Ventiladores'], ['cable', 'Cables'], ['desk', 'Escritorio']]
 export const FIELDS = [['T', 'Temperatura', '°C'], ['v', 'Velocidad', 'm/s'], ['p', 'Presión', 'Pa'], ['w', 'Vorticidad', '1/s'], ['s', 'Estancamiento', '%'], ['r', 'Recirculación', '%'], ['o', 'Procedencia', '']]
 const NP = 60000, TR = 12, NS = 900, SL = 220

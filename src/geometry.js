@@ -1,6 +1,8 @@
 // Geometría: arma el modelo (mm) desde la configuración, detecta colisiones, genera la malla graduada y rasteriza a materiales de cara.
 // No conoce ningún gabinete en particular: todo sale de los JSON de /modelos.
-import { AIR, PORT, GENERIC, CFM, PANELES } from './config.js'
+import { Raster, ejeGraduado, crearMalla, coefPerforado as perfCoef, arrastreCilindro, spline } from 'aire-cfd'
+import { AIR, PORT, PANELES } from './config.js'
+export { perfCoef, spline }
 
 const otros = ax => [0, 1, 2].filter(k => k !== ax)
 const EJE = { x: 0, y: 1, z: 2 }
@@ -60,8 +62,6 @@ export function buildModel(c) {
   return m
 }
 
-// Cilindro en flujo cruzado (Cd ≈ 1,1) repartido en la fila de celdas que atraviesa: la fuerza por metro no depende de la malla
-const arrastreCilindro = (r, h) => Math.min(600, 0.5 * AIR.rho * 1.1 * (2 * r / 1000) / (h / 1000) ** 2)
 // Cables de un equipo que no los describe: del conector al hueco de la bandeja más cercano. Trazado orientativo.
 function cablesTipicos(m, by, zb) {
   const { c, K } = m, b = c.board, g = m.gpu, H = m.parts.filter(t => t.ax === 2).flatMap(t => t.ab.filter(a => a.rect).map(a => ({ r: a.rect, z: t.pos }))); if (!H.length) return []
@@ -101,21 +101,6 @@ export function collisions(m) {
 }
 
 // ---------- Malla rectilínea graduada, apoyada en los planos importantes ----------
-function axisNodes(planes, hAt, h, ext0, ext1) {
-  const acc = []
-  for (const [v] of [...planes].sort((a, b) => b[1] - a[1])) if (acc.every(u => Math.abs(u - v) >= 0.68 * hAt(v))) acc.push(v)
-  acc.sort((a, b) => a - b)
-  const n = [acc[0]]
-  for (let i = 1; i < acc.length; i++) {
-    const L = acc[i] - acc[i - 1], k = Math.max(1, Math.round(L / hAt((acc[i] + acc[i - 1]) / 2)))
-    for (let j = 1; j <= k; j++) n.push(acc[i - 1] + L * j / k)
-  }
-  const grow = (E, s0) => { const o = []; let s = s0, x = 0; while (x < E) { s = Math.min(s * 1.22, 24); x += s; o.push(x) } return o }
-  if (ext0) for (const x of grow(ext0, n[1] - n[0])) n.unshift(acc[0] - x)
-  if (ext1) for (const x of grow(ext1, h)) n.push(acc.at(-1) + x)
-  n.unshift(2 * n[0] - n[1]); n.push(2 * n.at(-1) - n.at(-2)) // celdas fantasma: aire ambiente (p = 0) o escritorio
-  return Float64Array.from(n)
-}
 export function buildGrid(m) {
   const { c, K } = m, h = c.h, g = m.gpu, A = [[], [], []], add = (a, v, p) => A[a].push([v, p])
   add(0, 0, 9); add(0, K.L, 9); add(1, 0, 9); add(1, K.feet, 9); add(1, K.H, 9); add(2, 0, 9); add(2, K.W, 9)
@@ -131,44 +116,19 @@ export function buildGrid(m) {
   for (const t of m.parts) for (const a of t.ab) if (!a.perforado) add(otros(t.ax)[0], a.rect[0], 4)
   for (const s of m.solids) for (let a = 0; a < 3; a++) { add(a, s.a[a], 2); add(a, s.b[a], 2) }
   const [X, Y, Z] = A, n = [
-    axisNodes(X.filter(p => p[0] >= 0 && p[0] <= K.L), () => h, h, c.ext, c.ext + 20),
+    ejeGraduado(X.filter(p => p[0] >= 0 && p[0] <= K.L), () => h, h, c.ext, c.ext + 20),
     // mitad de celda en altura bajo el gabinete y desde 30 mm por debajo de la GPU hasta su backplate
-    axisNodes(Y.filter(p => p[0] >= 0 && p[0] <= K.H), y => y < K.feet || (y >= g.y0 - 30 && y < g.y1) ? h / 2 : h, h, 0, c.ext + 20),
-    axisNodes(Z.filter(p => p[0] >= 0 && p[0] <= K.W), () => h, h, c.ext, c.ext)]
-  return { n, nx: n[0].length - 1, ny: n[1].length - 1, nz: n[2].length - 1 }
+    ejeGraduado(Y.filter(p => p[0] >= 0 && p[0] <= K.H), y => y < K.feet || (y >= g.y0 - 30 && y < g.y1) ? h / 2 : h, h, 0, c.ext + 20),
+    ejeGraduado(Z.filter(p => p[0] >= 0 && p[0] <= K.W), () => h, h, c.ext, c.ext)]
+  return crearMalla(...n)
 }
 
-// ---------- Materiales ----------
-export function perfCoef(o) {
-  const phi = Math.max(0.01, o.phi * (1 - o.dust)), t = o.t / 1000, d = o.d / 1000 * Math.sqrt(1 - o.dust)
-  let a = 32 * AIR.mu * t / (phi * d * d) / o.kperm                                   // Hagen-Poiseuille en los agujeros
-  let b = 0.5 * AIR.rho * ((0.707 * Math.sqrt(1 - phi) + 1 - phi) / phi) ** 2 * o.kin // Idelchik, placa perforada delgada
-  if (o.filter) { a += 3 / (1 - o.dust); b += 2 / (1 - o.dust) ** 2 }                 // malla fina antipolvo: ESTIMADA
-  return { a, b, phi, perm: AIR.mu * t / a }
-}
-
+// ---------- Raster: las piezas de una PC sobre el rasterizador de aire-cfd ----------
 export function rasterize(m, G) {
-  const { c, K } = m, { nx, ny, nz } = G, N = nx * ny * nz, str = [1, nx, nx * ny]
-  const mats = [], mat = (o) => { mats.push({ a: 0, b: 0, sol: 0, U: 0, per: 0, fan: 0, port: 0, ...o }); return mats.length - 1 }
-  mat({ name: 'aire' }); mat({ name: 'sólido', sol: 1 }); mat({ name: 'chapa', sol: 1, U: 4.4 }); mat({ name: 'vidrio', sol: 1, U: 4.2 })
-  mat({ name: 'pared interna', sol: 1, U: 4 }); mat({ name: 'pared adiabática', sol: 1 }); mat({}); mat({}) // 1..7 = bloqueadas
-  const M = [0, 1, 2].map(() => new Uint8Array(N)), solid = new Uint8Array(N), flag = new Uint8Array(N)
-  const near = (a, v) => { const n = G.n[a]; let b = 0, e = 1e9; for (let i = 0; i < n.length; i++) { const d = Math.abs(n[i] - v); if (d < e) { e = d; b = i } } return b }
-  const ctr = G.n.map(n => Float64Array.from({ length: n.length - 1 }, (_, i) => (n[i] + n[i + 1]) / 2))
-  const range = (a, lo, hi) => [near(a, lo), near(a, hi)]
-  const cells = (a, b, fn) => { const r = [0, 1, 2].map(k => range(k, a[k], b[k])); for (let k = r[2][0]; k < r[2][1]; k++) for (let j = r[1][0]; j < r[1][1]; j++) for (let i = r[0][0]; i < r[0][1]; i++) fn(i + nx * (j + ny * k), i, j, k) }
-  // pone el material id en el plano eje=v, rectángulo [a,b] de los otros dos ejes
-  const plane = (ax, v, a, b, id, test) => {
-    const n = near(ax, v), [p, q] = [0, 1, 2].filter(k => k !== ax), rp = range(p, a[0], b[0]), rq = range(q, a[1], b[1])
-    for (let jq = rq[0]; jq < rq[1]; jq++) for (let jp = rp[0]; jp < rp[1]; jp++) {
-      const w = [0, 0, 0]; w[ax] = n; w[p] = jp; w[q] = jq
-      const r = test ? test(ctr[p][jp], ctr[q][jq]) : true; if (r) M[ax][w[0] + nx * (w[1] + ny * w[2])] = r === true ? id : r
-    }
-  }
-  const hull = (a, b, id) => { for (let ax = 0; ax < 3; ax++) { const o = [0, 1, 2].filter(k => k !== ax); for (const e of [a, b]) plane(ax, e[ax], o.map(k => a[k]), o.map(k => b[k]), id) } }
+  const { c, K } = m, { nx, ny, nz } = G, r = new Raster(G), { N, M, solid, flag, ctr, size, fans } = r
+  const mat = o => r.mat(o), near = (a, v) => r.cerca(a, v), range = (a, lo, hi) => r.rango(a, lo, hi), cells = (a, b, fn) => r.celdas(a, b, fn)
+  const plane = (ax, v, a, b, id, test) => r.plano(ax, v, a, b, id, test), hull = (a, b, id) => r.caja(a, b, id), abertura = (ax, v, a, id) => r.abertura(ax, v, a, id)
   const porous = (key, port, frac = 1) => { const o = c.open[key], q = perfCoef(o); return mat({ a: q.a / frac, b: q.b / frac ** 2, sol: 1 - q.phi, port, name: o.name, key }) }
-  // abertura rectangular o circular en el plano eje = v
-  const abertura = (ax, v, a, id) => a.circ ? plane(ax, v, [a.circ[0] - a.circ[2], a.circ[1] - a.circ[2]], [a.circ[0] + a.circ[2], a.circ[1] + a.circ[2]], id, (p, q) => Math.hypot(p - a.circ[0], q - a.circ[1]) < a.circ[2]) : plane(ax, v, a.rect.slice(0, 2), a.rect.slice(2), id)
 
   // Interior del gabinete
   cells([0, K.feet, 0], [K.L, K.H, K.W], id => { flag[id] |= 1 })
@@ -231,16 +191,8 @@ export function rasterize(m, G) {
   for (const z of [g.z0, g.z1]) plane(2, z, [g.xt, g.yp], [g.x1, g.y1], 5)
   plane(0, g.x1, [g.yp, g.z0], [g.y1, g.z1], 5)
 
-  // Sólidos
-  const thin = []
-  for (const s of m.solids) {
-    const r = [0, 1, 2].map(k => range(k, s.a[k], s.b[k]))
-    const deg = [0, 1, 2].filter(k => r[k][0] === r[k][1])
-    if (!deg.length) cells(s.a, s.b, id => { solid[id] = 1 })
-    else if (deg.length === 1) { const ax = deg[0], o = [0, 1, 2].filter(k => k !== ax); plane(ax, (s.a[ax] + s.b[ax]) / 2, o.map(k => s.a[k]), o.map(k => s.b[k]), 5); s.isThin = 1 }
-  }
+  for (const x of m.solids) r.solido(x.a, x.b)
   // Ventiladores: carcasa + plano actuador
-  const fans = []
   for (const f of m.fans) {
     const ax = f.axis, o = [0, 1, 2].filter(k => k !== ax), t = f.f.t, id = mat({ fan: fans.length + 1, name: f.name, key: f.group })
     const lo = f.c.slice(), hi = f.c.slice(); lo[ax] -= t / 2; hi[ax] += t / 2; for (const k of o) { lo[k] -= f.size / 2; hi[k] += f.size / 2 }
@@ -252,97 +204,30 @@ export function rasterize(m, G) {
   }
   // Arrastre de cables y mangueras
   for (const d of m.drags) {
-    const id = mat({ b: d.b, a: 0, per: 1, sol: 0, name: d.name }), put = q => { for (let ax = 0; ax < 3; ax++) if (!M[ax][q]) M[ax][q] = id }
-    if (d.box) cells(d.box[0], d.box[1], put)
-    else for (const path of d.path) for (const p of spline(path, d.paso ? Math.ceil(path.slice(1).reduce((a, q, i) => a + Math.hypot(...q.map((v, k) => v - path[i][k])), 0) * 1.3 / d.paso) : 60)) {
-      const i = near(0, p[0] - .01), j = near(1, p[1]), k = near(2, p[2]); const at = (a, v) => { const n = G.n[a]; let i = 0; while (i < n.length - 2 && n[i + 1] <= v) i++; return i }
-      put(at(0, p[0]) + nx * (at(1, p[1]) + ny * at(2, p[2])))
-    }
+    const id = mat({ b: d.b, a: 0, per: 1, sol: 0, name: d.name })
+    if (d.box) cells(d.box[0], d.box[1], q => r.relleno(q, id))
+    else for (const path of d.path) r.linea(spline(path, d.paso ? Math.ceil(path.slice(1).reduce((a, q, i) => a + Math.hypot(...q.map((v, k) => v - path[i][k])), 0) * 1.3 / d.paso) : 60), id)
   }
-  // Celdas fantasma y cierre: toda cara pegada a un sólido o entre fantasmas queda bloqueada
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const id = i + nx * (j + ny * k)
-    if (j === 0) solid[id] = 1
-    if (i === 0 || i === nx - 1 || j === ny - 1 || k === 0 || k === nz - 1) flag[id] |= 2
-  }
-  const ijk = [0, 0, 0]
-  for (ijk[2] = 0; ijk[2] < nz; ijk[2]++) for (ijk[1] = 0; ijk[1] < ny; ijk[1]++) for (ijk[0] = 0; ijk[0] < nx; ijk[0]++) {
-    const id = ijk[0] + nx * (ijk[1] + ny * ijk[2])
-    for (let ax = 0; ax < 3; ax++) {
-      if (ijk[ax] === 0) { M[ax][id] = 1; continue }
-      const q = id - str[ax]
-      if (solid[id] || solid[q] || (flag[id] & 2 && flag[q] & 2)) M[ax][id] = 1
-      const e1 = flag[id] & 1, e0 = flag[q] & 1
-      if (e1 !== e0 && M[ax][id] >= 8 && !mats[M[ax][id]].port) M[ax][id] = 2
-      if (e1 !== e0 && M[ax][id] === 0) M[ax][id] = 2
-    }
-  }
-  // Paquetes para la GPU
-  const packed = new Uint32Array(N)
-  for (let i = 0; i < N; i++) packed[i] = M[0][i] | M[1][i] << 8 | M[2][i] << 16 | (solid[i] | flag[i] << 1) << 24 >>> 0
-  const size = G.n.map(n => Float64Array.from({ length: n.length - 1 }, (_, i) => (n[i + 1] - n[i]) / 1000))
-  const area = (ax, w) => { const o = [0, 1, 2].filter(k => k !== ax); return size[o[0]][w[o[0]]] * size[o[1]][w[o[1]]] }
-
-  // Listas de caras por grupo (medición) y de celdas por nodo térmico
-  const groups = new Map(), pushFace = (g, id, ax, sign, A, meta) => { if (!groups.has(g)) groups.set(g, { key: g, faces: [], ...meta }); groups.get(g).faces.push([id, ax, sign, A]) }
-  const partKeys = new Set(m.parts.flatMap(t => t.ab.map(a => a.id)))
-  const inGpu = id => flag[id] & 4
-  let solidCells = 0, interior = 0, volIn = 0, volFree = 0
-  const gi = [near(0, 0), near(0, g.x1), near(1, g.y0), near(1, g.y1), near(2, g.z0), near(2, g.z1)]
-  for (ijk[2] = 1; ijk[2] < nz; ijk[2]++) for (ijk[1] = 1; ijk[1] < ny; ijk[1]++) for (ijk[0] = 1; ijk[0] < nx; ijk[0]++) {
-    const id = ijk[0] + nx * (ijk[1] + ny * ijk[2]); solidCells += solid[id]
-    if (flag[id] & 1 && !solid[id]) { const V = size[0][ijk[0]] * size[1][ijk[1]] * size[2][ijk[2]]; interior++; volIn += V; if (!(flag[id] & 12)) volFree += V }
-    for (let ax = 0; ax < 3; ax++) {
-      const t = M[ax][id], q = id - str[ax], mt = mats[t]; if (t === 1) continue
-      const in1 = flag[id] & 1, in0 = flag[q] & 1
-      if (in1 !== in0) {
-        const s = in1 ? 1 : -1
-        if (t >= 8) pushFace('port:' + mt.key, id, ax, s, area(ax, ijk), { name: mt.name, port: mt.port, kind: 'port' })
-        else if (mt.U) pushFace('wall:' + t, id, ax, s, area(ax, ijk), { name: mt.name, kind: 'wall', U: mt.U })
-      } else if (t >= 8 && mt.key && (mt.key.startsWith('fan:') )) pushFace(mt.key, id, ax, fans[mt.fan - 1].s, area(ax, ijk), { name: mt.name, kind: 'fan', fan: mt.fan - 1 })
-      else if (mt.key?.startsWith('paso-') || partKeys.has(mt.key)) pushFace('int:' + mt.key, id, ax, -1, area(ax, ijk), { name: mt.name, kind: 'int' })
-      // salida del aire de la GPU: caras entre disipador y exterior de la placa (incluye backplate)
-      if (t >= 8 && (mt.key === 'gpu-laterales' || mt.key === 'gpu-backplate' || (mt.port && ax === 0 && inGpu(id)))) {
-        const hi = ax === 0 ? ijk[0] === gi[1] : ax === 1 ? ijk[1] === gi[3] : ijk[2] === gi[5]
-        pushFace('gpuOut', id, ax, hi ? 1 : -1, area(ax, ijk), { name: 'Descarga GPU', kind: 'int' })
-      }
-    }
-  }
+  r.cerrar()
+  const huecos = new Set(m.parts.flatMap(t => t.ab.map(a => a.id))), borde = [near(0, g.x1), near(1, g.y1), near(2, g.z1)]
+  r.agrupar({
+    interna: q => q.key?.startsWith('paso-') || huecos.has(q.key),
+    // salida del aire de la GPU: caras entre disipador y exterior de la placa (incluye backplate)
+    extra: ({ id, eje, w, t, mt }) => { if (t >= 8 && (mt.key === 'gpu-laterales' || mt.key === 'gpu-backplate' || (mt.port && eje === 0 && flag[id] & 4))) r.medirCara('gpuOut', id, eje, w[eje] === borde[eje] ? 1 : -1, r.area(eje, w), { name: 'Descarga GPU', kind: 'int' }) },
+  })
   // Caras de entrada y salida del intercambiador de la CPU, con signo + en el sentido interior → panel (o ventilador → salida)
   if (X) for (const [key, v, name] of [['hxIn', X.inner, 'Cara interior del intercambiador'], ['hxOut', X.wall, 'Cara exterior del intercambiador']]) {
-    const n = near(X.ax, v), o = otros(X.ax); for (let q = hxr[o[1]][0]; q < hxr[o[1]][1]; q++) for (let p = hxr[o[0]][0]; p < hxr[o[0]][1]; p++) { const w = [0, 0, 0]; w[X.ax] = n; w[o[0]] = p; w[o[1]] = q; const id = w[0] + nx * (w[1] + ny * w[2]); if (M[X.ax][id] < 1 || M[X.ax][id] >= 8) pushFace(key, id, X.ax, X.out, area(X.ax, w), { name, kind: 'int' }) }
+    const n = near(X.ax, v), o = otros(X.ax); for (let q = hxr[o[1]][0]; q < hxr[o[1]][1]; q++) for (let p = hxr[o[0]][0]; p < hxr[o[0]][1]; p++) { const w = [0, 0, 0]; w[X.ax] = n; w[o[0]] = p; w[o[1]] = q; const id = w[0] + nx * (w[1] + ny * w[2]); if (M[X.ax][id] < 1 || M[X.ax][id] >= 8) r.medirCara(key, id, X.ax, X.out, r.area(X.ax, w), { name, kind: 'int' }) }
   }
-  const nodes = {}
-  const addCell = (n, id, w) => { (nodes[n] ??= []).push([id, w]) }
-  const vol = (i, j, k) => size[0][i] * size[1][j] * size[2][k]
+  const addCell = (n, id, w) => r.nodo(n, id, w), vol = (i, j, k) => r.volumen(i, j, k), skin = (n, a, b) => r.superficie(n, a, b)
   cells([0, g.yf, g.z0], [g.x1, g.yp, g.z1], (id, i, j, k) => { if (!solid[id]) addCell('gpu', id, vol(i, j, k)) })
   if (X) { const a = X.a.slice(), b = X.b.slice(); if (X.tipo === 'aio') { a[X.ax] = Math.min(X.wall, X.inner); b[X.ax] = Math.max(X.wall, X.inner) } cells(a, b, (id, i, j, k) => addCell('cool', id, vol(i, j, k))) }
   cells(pva, pvb, (id, i, j, k) => addCell('psu', id, vol(i, j, k)))
   // Superficies: celdas de aire pegadas al componente
-  const skin = (n, a, b) => {
-    const r = [0, 1, 2].map(k => range(k, a[k], b[k])), seen = new Set()
-    for (let k = r[2][0] - 1; k <= r[2][1]; k++) for (let j = r[1][0] - 1; j <= r[1][1]; j++) for (let i = r[0][0] - 1; i <= r[0][1]; i++) {
-      const out = (i < r[0][0] || i >= r[0][1]) + (j < r[1][0] || j >= r[1][1]) + (k < r[2][0] || k >= r[2][1]); if (out > 1) continue
-      const id = i + nx * (j + ny * k); if (!solid[id] && flag[id] & 1 && !(flag[id] & 4) && !seen.has(id)) { seen.add(id); addCell(n, id, vol(i, j, k) ** (2 / 3)) }
-    }
-  }
   for (const s of m.solids) if (s.node) skin(s.node, s.a, s.b)
   const by = m.by, bx = c.board.x, sd = c.board.ssd
   skin('ssd', [bx + sd[0], by + sd[1], c.board.z], [bx + sd[2], by + sd[3], m.zb])
   { const kz = near(2, m.zb); cells([c.board.x, g.y1, m.zb], [c.board.x + c.board.w, by + c.board.hgt, G.n[2][kz + 1]], (id, i, j) => { if (!solid[id]) addCell('board', id, size[0][i] * size[1][j]) }) }
-  return { mats, packed, groups: [...groups.values()], nodes, fans, size, solid, flag, M, solidCells, interior, volIn, volFree, N }
+  return r.resultado()
 }
 const pick = q => ({ a: q.a, b: q.b })
-
-export function spline(P, n) {
-  const o = [], L = P.length
-  for (let s = 0; s < L - 1; s++) for (let q = 0; q < n / (L - 1); q++) {
-    const t = q / (n / (L - 1)), a = P[Math.max(0, s - 1)], b = P[s], c = P[s + 1], d = P[Math.min(L - 1, s + 2)]
-    o.push([0, 1, 2].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3)))
-  }
-  o.push(P[L - 1]); return o
-}
-export function fanTable(f) { // leyes de afinidad: Q ∝ rpm, ΔP ∝ rpm²
-  const n = f.f.rpm / f.f.rpmNom, pts = f.f.curve ? f.f.curve.map(([q, p]) => [q * CFM, p]) : GENERIC.map(([q, p]) => [q * f.f.qmax * CFM, p * f.f.pmax])
-  return pts.slice(0, 8).map(([q, p]) => [q * n, p * n * n])
-}

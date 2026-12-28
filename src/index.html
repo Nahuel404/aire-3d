@@ -1,5 +1,5 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aire 3D · CFD CM-W300</title>
-<meta name="claude:search" content="Simulador CFD 3D del flujo de aire y las temperaturas de una PC en gabinete cubo Solarmax CM-W300. Resuelve Navier-Stokes en la GPU con WebGPU y muestra partículas, líneas de corriente, cortes, presión, recirculación y procedencia del aire, con ventiladores, escenarios y validación. Interfaz monocromática tipo terminal.">
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aire 3D · CFD de gabinetes</title>
+<meta name="claude:search" content="Simulador CFD 3D del flujo de aire y las temperaturas dentro del gabinete de una PC, con catálogo de gabinetes y componentes. Resuelve Navier-Stokes en la GPU con WebGPU y muestra partículas, líneas de corriente, cortes, presión, recirculación y procedencia del aire, con ventiladores, escenarios y validación. Interfaz monocromática tipo terminal.">
 <style>/*FONT*/
 :root{--bg:#fff;--fg:#0b0b0b;--dim:#6a6a6a;--rule:#bdbdbd;--soft:#f2f2f2;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#060606;--fg:#f0f0f0;--dim:#8d8d8d;--rule:#3c3c3c;--soft:#141414;color-scheme:dark}}
@@ -29,6 +29,6 @@ dialog{background:var(--bg);color:var(--fg);border:1px solid var(--fg);max-width
 .sw{display:inline-block;width:9px;height:9px;margin-right:6px}.x{overflow-x:auto}
 @media(max-width:1180px){#app{display:flex;flex-direction:column;height:auto}header{order:-2}#view{order:-1;flex:none;height:78vh;border-width:1px 0}.col{overflow:visible}#cuts{position:static;width:auto}#leg{bottom:12px}}
 @media(max-width:640px){#leg{width:210px}.tag{display:none}}
-</style></head><body><div id="app"><header><h1>AIRE 3D ▚ CM-W300</h1><span id="hw" style="color:var(--dim)"></span><span style="flex:1"></span><nav class="bar"><button id="bVal">VALIDAR</button><button id="bGrid">ESTUDIO DE MALLA</button><button id="bCmp">COMPARAR</button><button id="bDoc">MODELO E INCERTIDUMBRE</button></nav></header>
+</style></head><body><div id="app"><header><h1>AIRE 3D ▚ CFD DE GABINETES</h1><span id="hw" style="color:var(--dim)"></span><span style="flex:1"></span><nav class="bar"><button id="bVal">VALIDAR</button><button id="bGrid">ESTUDIO DE MALLA</button><button id="bCmp">COMPARAR</button><button id="bDoc">MODELO E INCERTIDUMBRE</button></nav></header>
 <div class="col" id="L"></div><main id="view"><canvas id="cv"></canvas><div id="tags"></div><div id="top"><div class="bar" id="modes"></div><div class="bar" id="views"></div></div><div id="leg"></div><div id="cuts"></div></main><div class="col" id="R"></div></div>
 <dialog id="dlg"></dialog><script>/*JS*/</script></body></html>

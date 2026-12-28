@@ -1,0 +1,283 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Placa de video",
+ "type": "object",
+ "properties": {
+  "$schema": {
+   "type": "string",
+   "description": "Ruta al esquema"
+  },
+  "id": {
+   "type": "string",
+   "description": "Igual al nombre del archivo, sin .json",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "nombre": {
+   "type": "string",
+   "description": "Nombre visible",
+   "minLength": 3
+  },
+  "autor": {
+   "type": "string",
+   "description": "Tu usuario de GitHub"
+  },
+  "estado": {
+   "enum": [
+    "medido",
+    "ficha",
+    "estimado"
+   ],
+   "description": "medido: con regla o instrumento · ficha: datos del fabricante · estimado: si algún dato importante es una suposición"
+  },
+  "fuentes": {
+   "type": "array",
+   "description": "Links a la ficha, review u hoja de datos",
+   "items": {
+    "type": "string",
+    "pattern": "^https?://"
+   },
+   "minItems": 0
+  },
+  "notas": {
+   "type": "string",
+   "description": "Qué está medido, qué es supuesto y con qué margen"
+  },
+  "largo": {
+   "type": "number",
+   "description": "mm",
+   "minimum": 80,
+   "maximum": 450
+  },
+  "ancho": {
+   "type": "number",
+   "description": "mm, de la ranura hacia el vidrio",
+   "minimum": 60,
+   "maximum": 200
+  },
+  "grosor": {
+   "type": "number",
+   "description": "mm",
+   "minimum": 15,
+   "maximum": 120
+  },
+  "pasoDeAire": {
+   "type": "number",
+   "description": "Largo del extremo donde el aire atraviesa el backplate, mm. 0 si es cerrado",
+   "minimum": 0,
+   "maximum": 300
+  },
+  "ventiladores": {
+   "type": "object",
+   "properties": {
+    "posiciones": {
+     "type": "array",
+     "description": "Centro de cada ventilador como fracción del largo, desde el bracket",
+     "items": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "minItems": 1,
+     "maxItems": 4
+    },
+    "aspas": {
+     "type": "number",
+     "description": "Diámetro barrido por las aspas, mm",
+     "minimum": 20,
+     "maximum": 220
+    },
+    "cubo": {
+     "type": "number",
+     "description": "Diámetro del cubo central, mm",
+     "minimum": 5,
+     "maximum": 100
+    },
+    "rpmNominal": {
+     "type": "number",
+     "description": "rpm a las que valen los datos",
+     "minimum": 100,
+     "maximum": 8000
+    },
+    "caudalMax": {
+     "type": "number",
+     "description": "Caudal en descarga libre, CFM",
+     "minimum": 1,
+     "maximum": 300
+    },
+    "presionMax": {
+     "type": "number",
+     "description": "Presión estática máxima, Pa (1 mmH₂O = 9,81 Pa)",
+     "minimum": 0.5,
+     "maximum": 500
+    },
+    "curva": {
+     "type": "array",
+     "description": "Opcional. Puntos [CFM, Pa] de la hoja de datos, con el caudal en aumento y la presión en descenso",
+     "items": {
+      "type": "array",
+      "description": "",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2,
+     "maxItems": 8
+    }
+   },
+   "required": [
+    "posiciones",
+    "aspas",
+    "cubo",
+    "rpmNominal",
+    "caudalMax",
+    "presionMax"
+   ],
+   "additionalProperties": false
+  },
+  "rpmTipica": {
+   "type": "number",
+   "description": "En carga",
+   "minimum": 0,
+   "maximum": 6000
+  },
+  "potencia": {
+   "type": "object",
+   "properties": {
+    "tipica": {
+     "type": "number",
+     "description": "W en carga habitual",
+     "minimum": 1,
+     "maximum": 1000
+    },
+    "maxima": {
+     "type": "number",
+     "description": "W, tope del control",
+     "minimum": 1,
+     "maximum": 1200
+    }
+   },
+   "required": [
+    "tipica",
+    "maxima"
+   ],
+   "additionalProperties": false
+  },
+  "termico": {
+   "type": "object",
+   "properties": {
+    "UA": {
+     "type": "number",
+     "description": "Conductancia disipador-aire a vref, W/K",
+     "minimum": 0.1,
+     "maximum": 200
+    },
+    "vref": {
+     "type": "number",
+     "description": "Velocidad de referencia, m/s",
+     "minimum": 0.1,
+     "maximum": 20
+    },
+    "C": {
+     "type": "number",
+     "description": "Capacidad térmica, J/K",
+     "minimum": 5,
+     "maximum": 10000
+    },
+    "R": {
+     "type": "number",
+     "description": "Resistencia chip-disipador, K/W",
+     "minimum": 0,
+     "maximum": 2
+    }
+   },
+   "required": [
+    "UA",
+    "vref",
+    "C",
+    "R"
+   ],
+   "additionalProperties": false
+  },
+  "laterales": {
+   "type": "object",
+   "properties": {
+    "area": {
+     "type": "number",
+     "description": "Fracción de área abierta: 0,45 = 45 %",
+     "minimum": 0.01,
+     "maximum": 1
+    },
+    "agujero": {
+     "type": "number",
+     "description": "Diámetro o lado del agujero, mm",
+     "minimum": 0.2,
+     "maximum": 60
+    },
+    "espesor": {
+     "type": "number",
+     "description": "Espesor de la chapa o malla, mm",
+     "minimum": 0.1,
+     "maximum": 30
+    }
+   },
+   "required": [
+    "area",
+    "agujero",
+    "espesor"
+   ],
+   "additionalProperties": false,
+   "description": "Chapa o malla. De acá salen las pérdidas de presión."
+  },
+  "backplate": {
+   "type": "object",
+   "properties": {
+    "area": {
+     "type": "number",
+     "description": "Fracción de área abierta: 0,45 = 45 %",
+     "minimum": 0.01,
+     "maximum": 1
+    },
+    "agujero": {
+     "type": "number",
+     "description": "Diámetro o lado del agujero, mm",
+     "minimum": 0.2,
+     "maximum": 60
+    },
+    "espesor": {
+     "type": "number",
+     "description": "Espesor de la chapa o malla, mm",
+     "minimum": 0.1,
+     "maximum": 30
+    }
+   },
+   "required": [
+    "area",
+    "agujero",
+    "espesor"
+   ],
+   "additionalProperties": false,
+   "description": "Chapa o malla. De acá salen las pérdidas de presión."
+  }
+ },
+ "required": [
+  "$schema",
+  "id",
+  "nombre",
+  "autor",
+  "estado",
+  "fuentes",
+  "largo",
+  "ancho",
+  "grosor",
+  "pasoDeAire",
+  "ventiladores",
+  "rpmTipica",
+  "potencia",
+  "termico",
+  "laterales",
+  "backplate"
+ ],
+ "additionalProperties": false
+}

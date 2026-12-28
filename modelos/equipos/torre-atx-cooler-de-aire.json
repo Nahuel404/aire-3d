@@ -1,0 +1,18 @@
+{
+  "$schema": "../../esquemas/equipo.schema.json",
+  "id": "torre-atx-cooler-de-aire",
+  "nombre": "Torre ATX genérica · cooler de aire",
+  "autor": "Nahuel404",
+  "gabinete": "generico-torre-atx",
+  "placa": "generica-atx",
+  "cpu": "generica-8-nucleos-120w",
+  "gpu": "generica-3-ventiladores-320w",
+  "fuente": "asus-prime-750w-gold",
+  "memoria": {"modelo": "corsair-vengeance-rgb-rs-ddr4", "cantidad": 2},
+  "refrigeracion": {"modelo": "generica-torre-120", "rpm": 1300},
+  "ventiladores": {
+    "frente": {"modelo": "generico-120x25", "sentido": "entra", "rpm": 1100},
+    "trasero": {"modelo": "generico-120x25", "sentido": "sale", "rpm": 1200}
+  },
+  "potencias": {"gpu": 320, "cpu": 90, "vrm": 10, "ram": 5, "ssd": 5, "placa": 8, "fuente": 50}
+}

@@ -1,0 +1,113 @@
+# Sumar tu gabinete o componente
+
+Cada gabinete, placa, GPU, cooler, ventilador, fuente o equipo es **un archivo JSON** en `modelos/`. No hace falta tocar el código del simulador.
+
+## En cinco pasos
+
+1. **Elegí el modelo más parecido** en [la app](https://nahuel404.github.io/aire-3d/), panel `00 EQUIPO`, y abrí `[EDITAR JSON]`.
+2. Cambiá `id`, `nombre`, `autor` (tu usuario de GitHub) y las medidas. `[PROBAR EN 3D]` marca los errores y lo arma al instante.
+3. Hacé un fork del repo y guardá el archivo como `modelos/<carpeta>/<id>.json`.
+4. Si es un gabinete, sumá también **un equipo** en `modelos/equipos/` que lo use. Sin eso no se puede probar.
+5. Corré las pruebas y mandá el pull request:
+
+```
+npm install
+npm run validar   # formato, referencias y colisiones. No necesita placa de video
+npm run probar    # opcional: corre el solver unos pasos por equipo
+```
+
+No incluyas `index.html` en el pull request: se regenera solo al aceptarlo. GitHub corre las mismas pruebas y marca cada problema en su archivo.
+
+## Dónde va cada cosa
+
+| Carpeta | Qué describe |
+|---|---|
+| `gabinetes` | Medidas, paneles, perforados, chapas interiores y lugares para ventiladores |
+| `placas` | Formato y posición del socket, la RAM, la ranura de la GPU y los disipadores |
+| `gpus` | Tamaño, ventiladores, potencia y datos térmicos |
+| `cpus` | Potencia y resistencia térmica |
+| `refrigeracion` | AIO (`"tipo": "aio"`) o cooler de torre (`"tipo": "aire"`) |
+| `ventiladores` | rpm, caudal, presión y, si la tenés, la curva real |
+| `fuentes`, `memorias` | Medidas y ventilador; alto y largo |
+| `equipos` | Una PC completa: qué piezas usa, a qué rpm y con qué potencias |
+
+`esquemas/` define todos los campos. Con VS Code, el `"$schema"` de cada archivo te da autocompletado, descripciones y errores mientras escribís.
+
+## Los ejes
+
+Mirando el gabinete **desde el vidrio**, con la parte trasera a la izquierda. Todo en milímetros.
+
+```
+            Y ↑            techo
+              ┌───────────────────────────────┐
+              │                               │
+     trasera  │        placa madre            │  frente
+              │        (al fondo)             │
+              │                               │
+              └───────────────────────────────┘ → X
+           (0,0,0)          piso
+
+   X: de la trasera (0) al frente
+   Y: de la base del gabinete (0) al techo. No incluye las patas
+   Z: del lateral de chapa (0) hacia el vidrio, es decir, hacia vos
+```
+
+Si tu gabinete tiene el vidrio del otro lado, cargalo espejado: el flujo es el mismo.
+
+Los rectángulos son `[mín1, mín2, máx1, máx2]` y los círculos `[centro1, centro2, radio]`, siempre en este orden de ejes:
+
+| Panel o chapa | Eje 1 | Eje 2 |
+|---|---|---|
+| `frente`, `trasera`, tabique con `"eje": "x"` | Y | Z |
+| `techo`, `piso`, tabique con `"eje": "y"` | X | Z |
+| `lateral`, `vidrio`, tabique con `"eje": "z"` | X | Y |
+
+## Gabinetes
+
+```json
+"dimensiones": {"profundidad": 430, "altura": 470, "ancho": 215, "patas": 20},
+"paneles": {
+  "techo": {
+    "material": "chapa",
+    "aberturas": [
+      {"id": "techo", "nombre": "Techo perforado", "rect": [30, 60, 390, 205],
+       "perforado": {"area": 0.5, "agujero": 3, "espesor": 0.8}, "filtro": true}
+    ]
+  }
+}
+```
+
+- **`altura`** es la total con patas, como la publican los fabricantes.
+- **`material`**: `chapa`, `vidrio` o `abierto` (sin panel).
+- **`tabiques`** son las chapas interiores: la bandeja de la placa, el túnel de la fuente. Una abertura sin `perforado` es un hueco libre.
+- **`placa.posicion`** es la esquina trasera inferior de la placa, sobre la bandeja.
+- **`montajes`** son los lugares para ventiladores. Cada uno tiene su `panel`, los `centros` y, si admite radiador, la medida más grande. Con `deFabrica` se indica que el gabinete ya los trae.
+
+**Cómo medir el área abierta.** Es el dato que más influye en los flujos pasivos. Sacale una foto de frente a la malla con una regla, contá los agujeros en un cuadrado de 5 × 5 cm y medí uno. Para agujeros redondos: `cantidad × 0,785 × diámetro² / 2500`; para cuadrados: `cantidad × lado² / 2500`.
+
+## Ventiladores
+
+`caudalMax` (CFM) y `presionMax` (Pa) son los de la hoja de datos, a `rpmNominal`. Las fichas suelen dar la presión en mmH₂O: multiplicá por 9,81. Si el fabricante publica el gráfico, sumá hasta 8 puntos `[CFM, Pa]` en `curva`. Es mucho mejor que la curva genérica.
+
+## Equipos y mediciones reales
+
+Es lo más valioso que podés aportar: permite calibrar el modelo. Dejá la PC 20 minutos en la misma carga, anotá los valores de HWiNFO y la temperatura de la habitación:
+
+```json
+"mediciones": [
+  {"fecha": "2026-12-28", "ambiente": 26, "gpuWatts": 248, "gpuTemp": 71, "gpuRpm": 1850,
+   "cpuWatts": 58, "cpuTemp": 62, "notas": "Cyberpunk 2077, 20 minutos, HWiNFO"}
+]
+```
+
+La app las muestra al lado de lo que calcula.
+
+## Sé honesto con los datos
+
+- **`estado`**: `medido` (con regla o instrumento), `ficha` (del fabricante, con el link en `fuentes`) o `estimado` si algún dato importante es una suposición. Un modelo estimado se acepta igual.
+- **`notas`**: qué mediste, qué supusiste y con qué margen.
+- No copies fotos, planos ni archivos 3D del fabricante. Las medidas sí se pueden usar.
+
+## Cambios en el código
+
+`src/geometry.js` arma cualquier gabinete desde el JSON y `src/wgsl.js` tiene la física. Si tu gabinete no se puede describir con el formato (GPU vertical, placa invertida, placa horizontal), abrí un issue antes: hay que ampliar el esquema. Al mandar un aporte aceptás que se publique con la licencia MIT del proyecto.

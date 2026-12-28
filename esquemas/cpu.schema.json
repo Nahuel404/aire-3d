@@ -1,0 +1,106 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Procesador",
+ "type": "object",
+ "properties": {
+  "$schema": {
+   "type": "string",
+   "description": "Ruta al esquema"
+  },
+  "id": {
+   "type": "string",
+   "description": "Igual al nombre del archivo, sin .json",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "nombre": {
+   "type": "string",
+   "description": "Nombre visible",
+   "minLength": 3
+  },
+  "autor": {
+   "type": "string",
+   "description": "Tu usuario de GitHub"
+  },
+  "estado": {
+   "enum": [
+    "medido",
+    "ficha",
+    "estimado"
+   ],
+   "description": "medido: con regla o instrumento · ficha: datos del fabricante · estimado: si algún dato importante es una suposición"
+  },
+  "fuentes": {
+   "type": "array",
+   "description": "Links a la ficha, review u hoja de datos",
+   "items": {
+    "type": "string",
+    "pattern": "^https?://"
+   },
+   "minItems": 0
+  },
+  "notas": {
+   "type": "string",
+   "description": "Qué está medido, qué es supuesto y con qué margen"
+  },
+  "socket": {
+   "type": "string",
+   "description": ""
+  },
+  "potencia": {
+   "type": "object",
+   "properties": {
+    "tipica": {
+     "type": "number",
+     "description": "W en carga habitual",
+     "minimum": 1,
+     "maximum": 1000
+    },
+    "maxima": {
+     "type": "number",
+     "description": "W, tope del control",
+     "minimum": 1,
+     "maximum": 1200
+    }
+   },
+   "required": [
+    "tipica",
+    "maxima"
+   ],
+   "additionalProperties": false
+  },
+  "termico": {
+   "type": "object",
+   "properties": {
+    "R": {
+     "type": "number",
+     "description": "Resistencia chip-disipador o chip-líquido, K/W",
+     "minimum": 0.01,
+     "maximum": 3
+    },
+    "C": {
+     "type": "number",
+     "description": "J/K",
+     "minimum": 5,
+     "maximum": 1000
+    }
+   },
+   "required": [
+    "R",
+    "C"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "$schema",
+  "id",
+  "nombre",
+  "autor",
+  "estado",
+  "fuentes",
+  "socket",
+  "potencia",
+  "termico"
+ ],
+ "additionalProperties": false
+}

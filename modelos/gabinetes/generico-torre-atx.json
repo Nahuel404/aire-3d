@@ -1,0 +1,132 @@
+{
+  "$schema": "../../esquemas/gabinete.schema.json",
+  "id": "generico-torre-atx",
+  "nombre": "Torre ATX genérica",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "notas": "No es un producto real: medidas típicas de una torre media con túnel de fuente. Sirve de plantilla para gabinetes de este tipo.",
+  "dimensiones": {"profundidad": 430, "altura": 470, "ancho": 215, "patas": 20},
+  "juntas": 0.6,
+  "paneles": {
+    "frente": {
+      "material": "chapa",
+      "aberturas": [
+        {
+          "id": "malla-frontal",
+          "nombre": "Malla frontal",
+          "rect": [20, 35, 435, 205],
+          "perforado": {"area": 0.5, "agujero": 1.5, "espesor": 0.8}
+        }
+      ]
+    },
+    "trasera": {
+      "material": "chapa",
+      "aberturas": [
+        {
+          "id": "rejilla-trasera",
+          "nombre": "Rejilla trasera",
+          "circulo": [345, 140, 58],
+          "perforado": {"area": 0.65, "agujero": 6, "espesor": 0.8}
+        },
+        {
+          "id": "ranuras-pcie",
+          "nombre": "Ranuras PCIe",
+          "rect": [115, 40, 265, 170],
+          "perforado": {"area": 0.3, "agujero": 4, "espesor": 0.8}
+        }
+      ]
+    },
+    "techo": {
+      "material": "chapa",
+      "aberturas": [
+        {
+          "id": "techo",
+          "nombre": "Techo perforado",
+          "rect": [30, 60, 390, 205],
+          "perforado": {"area": 0.5, "agujero": 3, "espesor": 0.8},
+          "filtro": true
+        }
+      ]
+    },
+    "piso": {
+      "material": "chapa",
+      "aberturas": [
+        {
+          "id": "piso-fuente",
+          "nombre": "Piso (fuente)",
+          "rect": [5, 38, 155, 182],
+          "perforado": {"area": 0.5, "agujero": 3, "espesor": 0.8},
+          "filtro": true
+        }
+      ]
+    },
+    "lateral": {"material": "chapa"},
+    "vidrio": {"material": "vidrio"}
+  },
+  "tabiques": [
+    {
+      "id": "bandeja",
+      "nombre": "Bandeja de la placa",
+      "eje": "z",
+      "posicion": 25,
+      "rect": [0, 0, 430, 450],
+      "aberturas": [
+        {
+          "id": "pasacables",
+          "nombre": "Pasacables",
+          "rect": [255, 130, 285, 400],
+          "perforado": {"area": 0.35, "agujero": 15, "espesor": 1}
+        }
+      ]
+    },
+    {
+      "id": "tunel",
+      "nombre": "Túnel de la fuente",
+      "eje": "y",
+      "posicion": 100,
+      "rect": [0, 25, 370, 215],
+      "aberturas": [
+        {
+          "id": "tunel-ventilado",
+          "nombre": "Túnel ventilado",
+          "rect": [180, 60, 340, 195],
+          "perforado": {"area": 0.3, "agujero": 4, "espesor": 0.8}
+        }
+      ]
+    }
+  ],
+  "placa": {"posicion": [3, 108, 25], "formatos": ["ATX", "Micro-ATX", "Mini-ITX"]},
+  "fuente": {"posicion": [0, 0, 35], "aspira": "piso"},
+  "montajes": [
+    {
+      "id": "frente",
+      "nombre": "Frontal",
+      "panel": "frente",
+      "centros": [[85, 120], [205, 120], [325, 120]],
+      "tamano": 120,
+      "separacion": 3,
+      "radiador": 360,
+      "deFabrica": "entra"
+    },
+    {
+      "id": "trasero",
+      "nombre": "Trasero",
+      "panel": "trasera",
+      "centros": [[345, 140]],
+      "tamano": 120,
+      "separacion": 3,
+      "deFabrica": "sale"
+    },
+    {
+      "id": "techo",
+      "nombre": "Techo",
+      "panel": "techo",
+      "centros": [[250, 143], [130, 143]],
+      "tamano": 120,
+      "separacion": 3,
+      "radiador": 240
+    }
+  ],
+  "limites": {"gpuLargo": 375, "coolerAlto": 165}
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "../../esquemas/placa.schema.json",
+  "id": "asus-prime-b550m-a",
+  "nombre": "ASUS Prime B550M-A",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "notas": "Medida de 244 × 244 mm: estándar Micro-ATX. Posiciones internas: estimadas.",
+  "formato": "Micro-ATX",
+  "ancho": 244,
+  "alto": 244,
+  "cpu": [95, 174],
+  "ranuraGpu": 64,
+  "ram": {"x": 157, "paso": 18, "y": 105},
+  "conectores": [-3, 106, 41, 238, 38],
+  "disipadores": [[43, 140, 60, 214, 25]],
+  "ssd": [101, 82, 181, 104]
+}

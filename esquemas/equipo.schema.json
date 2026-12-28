@@ -1,0 +1,366 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Equipo completo",
+ "type": "object",
+ "properties": {
+  "$schema": {
+   "type": "string",
+   "description": "Ruta al esquema"
+  },
+  "id": {
+   "type": "string",
+   "description": "Igual al nombre del archivo, sin .json",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "nombre": {
+   "type": "string",
+   "description": "Nombre visible",
+   "minLength": 3
+  },
+  "autor": {
+   "type": "string",
+   "description": "Tu usuario de GitHub"
+  },
+  "notas": {
+   "type": "string",
+   "description": "Qué está medido, qué es supuesto y con qué margen"
+  },
+  "gabinete": {
+   "type": "string",
+   "description": "id del modelo",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "placa": {
+   "type": "string",
+   "description": "id del modelo",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "cpu": {
+   "type": "string",
+   "description": "id del modelo",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "gpu": {
+   "type": "string",
+   "description": "id del modelo",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "fuente": {
+   "type": "string",
+   "description": "id del modelo",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "memoria": {
+   "type": "object",
+   "properties": {
+    "modelo": {
+     "type": "string",
+     "description": "",
+     "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "cantidad": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 4,
+     "description": ""
+    }
+   },
+   "required": [
+    "modelo",
+    "cantidad"
+   ],
+   "additionalProperties": false
+  },
+  "refrigeracion": {
+   "type": "object",
+   "properties": {
+    "modelo": {
+     "type": "string",
+     "description": "",
+     "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "montaje": {
+     "type": "string",
+     "description": "id del montaje donde va el radiador (sólo AIO)",
+     "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "sentido": {
+     "enum": [
+      "entra",
+      "sale"
+     ]
+    },
+    "rpm": {
+     "type": "number",
+     "description": "",
+     "minimum": 0,
+     "maximum": 6000
+    }
+   },
+   "required": [
+    "modelo",
+    "rpm"
+   ],
+   "additionalProperties": false
+  },
+  "ventiladores": {
+   "type": "object",
+   "description": "Un ventilador por montaje, con el id del montaje como clave. Lo que no figura queda sin instalar",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "modelo": {
+      "type": "string",
+      "description": "id de modelos/ventiladores",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "sentido": {
+      "enum": [
+       "entra",
+       "sale"
+      ]
+     },
+     "rpm": {
+      "type": "number",
+      "description": "",
+      "minimum": 0,
+      "maximum": 6000
+     }
+    },
+    "required": [
+     "modelo",
+     "sentido",
+     "rpm"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "potencias": {
+   "type": "object",
+   "properties": {
+    "gpu": {
+     "type": "number",
+     "description": "W disipados",
+     "minimum": 0,
+     "maximum": 1200
+    },
+    "cpu": {
+     "type": "number",
+     "description": "W disipados",
+     "minimum": 0,
+     "maximum": 1200
+    },
+    "vrm": {
+     "type": "number",
+     "description": "W disipados",
+     "minimum": 0,
+     "maximum": 1200
+    },
+    "ram": {
+     "type": "number",
+     "description": "W disipados",
+     "minimum": 0,
+     "maximum": 1200
+    },
+    "ssd": {
+     "type": "number",
+     "description": "W disipados",
+     "minimum": 0,
+     "maximum": 1200
+    },
+    "placa": {
+     "type": "number",
+     "description": "W disipados",
+     "minimum": 0,
+     "maximum": 1200
+    },
+    "fuente": {
+     "type": "number",
+     "description": "W disipados",
+     "minimum": 0,
+     "maximum": 1200
+    }
+   },
+   "required": [
+    "gpu",
+    "cpu",
+    "vrm",
+    "ram",
+    "ssd",
+    "placa",
+    "fuente"
+   ],
+   "additionalProperties": false
+  },
+  "ajustes": {
+   "type": "object",
+   "properties": {
+    "gpuPiso": {
+     "type": "number",
+     "description": "Medido: del piso interior a la GPU, mm",
+     "minimum": 0,
+     "maximum": 500
+    },
+    "gpuPlaca": {
+     "type": "number",
+     "description": "Medido: de la placa a la GPU, mm",
+     "minimum": 0,
+     "maximum": 60
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "cables": {
+   "type": "array",
+   "description": "",
+   "items": {
+    "type": "object",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "description": ""
+     },
+     "caja": {
+      "type": "array",
+      "description": "Dos esquinas opuestas",
+      "items": {
+       "type": "array",
+       "description": "[x,y,z]",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "arrastre": {
+      "type": "number",
+      "description": "Pa·s²/m² por metro. Mazo típico: 25 a 35",
+      "minimum": 0,
+      "maximum": 500
+     },
+     "grosor": {
+      "type": "number",
+      "description": "Radio dibujado, mm",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "recorrido": {
+      "type": "array",
+      "description": "Sólo para dibujarlo",
+      "items": {
+       "type": "array",
+       "description": "[x,y,z]",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      "minItems": 2
+     }
+    },
+    "required": [
+     "nombre",
+     "caja",
+     "arrastre"
+    ],
+    "additionalProperties": false
+   },
+   "minItems": 0
+  },
+  "mangueras": {
+   "type": "array",
+   "description": "Recorrido de cada manguera del AIO",
+   "items": {
+    "type": "array",
+    "description": "",
+    "items": {
+     "type": "array",
+     "description": "[x,y,z]",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "minItems": 2
+   },
+   "minItems": 0,
+   "maxItems": 2
+  },
+  "mediciones": {
+   "type": "array",
+   "description": "Temperaturas reales, para calibrar",
+   "items": {
+    "type": "object",
+    "properties": {
+     "fecha": {
+      "type": "string",
+      "description": "AAAA-MM-DD",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "ambiente": {
+      "type": "number",
+      "description": "°C",
+      "minimum": -10,
+      "maximum": 60
+     },
+     "gpuWatts": {
+      "type": "number",
+      "description": ""
+     },
+     "cpuWatts": {
+      "type": "number",
+      "description": ""
+     },
+     "gpuTemp": {
+      "type": "number",
+      "description": "°C del chip"
+     },
+     "cpuTemp": {
+      "type": "number",
+      "description": "°C"
+     },
+     "liquidoTemp": {
+      "type": "number",
+      "description": "°C"
+     },
+     "gpuRpm": {
+      "type": "number",
+      "description": ""
+     },
+     "notas": {
+      "type": "string",
+      "description": ""
+     }
+    },
+    "required": [
+     "fecha",
+     "ambiente"
+    ],
+    "additionalProperties": false
+   },
+   "minItems": 0
+  }
+ },
+ "required": [
+  "$schema",
+  "id",
+  "nombre",
+  "autor",
+  "gabinete",
+  "placa",
+  "cpu",
+  "gpu",
+  "fuente",
+  "memoria",
+  "refrigeracion",
+  "ventiladores",
+  "potencias"
+ ],
+ "additionalProperties": false
+}

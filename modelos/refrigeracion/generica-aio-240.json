@@ -1,0 +1,15 @@
+{
+  "$schema": "../../esquemas/refrigeracion.schema.json",
+  "id": "generica-aio-240",
+  "nombre": "AIO genérico de 240 mm",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "tipo": "aio",
+  "radiador": {"medida": 240, "largo": 277, "ancho": 120, "espesor": 27},
+  "bloque": {"lado": 62, "alto": 48},
+  "perdida": {"a": 6, "b": 3},
+  "ventilador": "generico-120x25-aio",
+  "rpmTipica": 1500,
+  "termico": {"UA": 26, "vref": 1.5, "C": 1300}
+}

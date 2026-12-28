@@ -14,7 +14,7 @@ export function tune(s, m) { if (m.bad) return; const c = s.cfg, e = m.divL1 / M
 
 // Banco de ventilador: dos ambientes a 0 Pa separados por una pared; opcionalmente un ducto con chapa perforada.
 export function bench(h, plate, fanK) {
-  const c = defaults(), f = { ...c.fans.front, rpm: 1500 }, ax = () => { const o = []; const n = Math.round(200 / h); for (let i = -n; i <= n; i++) o.push(i * h); return Float64Array.from([-200 - h, ...o, 200 + h]) }
+  const c = defaults(), f = { name: 'banco', on: true, dir: 1, rpm: 1500, rpmNom: 1500, qmax: 50, pmax: 14, t: 25, D: 114, hub: 42, curve: null }, ax = () => { const o = []; const n = Math.round(200 / h); for (let i = -n; i <= n; i++) o.push(i * h); return Float64Array.from([-200 - h, ...o, 200 + h]) }
   const x = ax(), y = ax().map(v => v + 200), z = ax(), G = { n: [x, y, z], nx: x.length - 1, ny: y.length - 1, nz: z.length - 1 }, { nx, ny, nz } = G, N = nx * ny * nz
   const pc = plate ? perfCoef({ phi: plate, d: 4, t: .8, kperm: 1, kin: 1, dust: 0 }) : { a: 0, b: 0 }
   const mats = Array.from({ length: 8 }, (_, i) => ({ a: 0, b: 0, sol: i ? 1 : 0, U: 0, per: 0, fan: 0, port: 0 })); mats.push({ ...mats[0], fan: 1 }, { ...mats[0], a: pc.a, b: pc.b, sol: 1 - (plate || 1) })
@@ -31,12 +31,12 @@ export function bench(h, plate, fanK) {
     }
   }
   for (let id = 0; id < N; id++) { const q = [id % nx, (id / nx | 0) % ny, id / (nx * ny) | 0]; for (let a = 0; a < 3; a++) if (q[a] === 0 || (flag[id] & 2 && flag[id - str[a]] & 2)) M[a][id] = 1; packed[id] = (M[0][id] | M[1][id] << 8 | M[2][id] << 16 | flag[id] << 25) >>> 0 }
-  const fan = { key: 'front', group: 'fan:b', s: 1, f, name: 'banco' }; c.fans.front = f; c.power = Object.fromEntries(Object.keys(c.power).map(k => [k, 0])); c.h = h; if (fanK) c.fanK = fanK
+  const fan = { key: 'banco', group: 'fan:b', s: 1, f, name: 'banco' }; c.fans = { banco: f }; c.power = Object.fromEntries(Object.keys(c.power).map(k => [k, 0])); c.h = h; if (fanK) c.fanK = fanK
   const R = { mats, packed, groups: [{ key: 'fan:b', kind: 'fan', fan: 0, faces, name: 'banco' }], nodes: {}, fans: [{ ...fan }], N, volIn: 1, M, solid, flag }
   return { cfg: c, custom: { model: { fans: [fan], c }, G, R }, area: faces.length * H * H, pc }
 }
 export function benchExpected(b, plate) { // balance 1-D: Pst + ½ρvf² = ½ρ(vf−V)² + chapa + ½ρV²
-  const f = b.cfg.fans.front, ps = Q => { const x = Q / (f.qmax * CFM); let i = 0; while (i < GENERIC.length - 2 && GENERIC[i + 1][0] < x) i++; const [a, p] = GENERIC[i], [c, q] = GENERIC[i + 1]; return f.pmax * (p + (q - p) * (x - a) / (c - a)) }
+  const f = b.cfg.fans.banco, ps = Q => { const x = Q / (f.qmax * CFM); let i = 0; while (i < GENERIC.length - 2 && GENERIC[i + 1][0] < x) i++; const [a, p] = GENERIC[i], [c, q] = GENERIC[i + 1]; return f.pmax * (p + (q - p) * (x - a) / (c - a)) }
   if (!plate) return f.qmax; const Ad = .12 * .12; let lo = 0, hi = f.qmax * CFM
   for (let i = 0; i < 50; i++) { const Q = (lo + hi) / 2, vf = Q / b.area, V = Q / Ad, r = ps(Q) + .5 * AIR.rho * vf * vf - .5 * AIR.rho * (vf - V) ** 2 - b.pc.a * V - b.pc.b * V * V - .5 * AIR.rho * V * V; if (r > 0) lo = Q; else hi = Q } return cfm(lo)
 }

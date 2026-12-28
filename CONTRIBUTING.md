@@ -20,7 +20,7 @@ No incluyas `index.html` en el pull request: se regenera solo al aceptarlo. GitH
 
 ## Regla estricta: el equipo por defecto no se cambia
 
-El simulador abre por defecto con `cm-w300-rtx-5070`. Un pull request que cambie eso, o que modifique ese equipo o alguna de sus piezas, falla el control **Equipo por defecto** y no se acepta. ¿Querés corregir o variar una de esas piezas? Creá un archivo nuevo con otro `id`, o abrí un issue.
+El simulador abre por defecto con `cm-w300-rtx-5070`. Un pull request que cambie eso, o que modifique ese equipo, alguna de sus piezas o `.github/`, falla el control **Equipo por defecto** y no se acepta. ¿Querés corregir o variar una de esas piezas? Creá un archivo nuevo con otro `id`, o abrí un issue.
 
 Para compartir tu equipo ya abierto, usá el link `https://nahuel404.github.io/aire-3d/#equipo=<id-de-tu-equipo>`.
 

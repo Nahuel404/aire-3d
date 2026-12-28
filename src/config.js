@@ -13,6 +13,7 @@ export const merge = (a, b) => { for (const k in b) if (k in a) { if (a[k] && ty
 
 // ---------- Catálogo: { gabinetes: {id: {...}}, gpus: {...}, ... } ----------
 export let CAT = {}
+// Regla del repo: este valor es fijo y lo controla scripts/defecto.mjs. No se cambia por pull request.
 export const DEFECTO = 'cm-w300-rtx-5070'
 export const setCatalog = c => { CAT = c }
 

@@ -1,0 +1,23 @@
+# Regla estricta: el equipo por defecto no se cambia.
+# pull_request_target usa este archivo y el script tal como están en main, así que un pull request no puede desactivarlos.
+# Por seguridad NUNCA descargar ni ejecutar acá el código del pull request.
+name: Equipo por defecto
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  fijo:
+    if: github.repository == 'Nahuel404/aire-3d'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, persist-credentials: false }
+      - run: node scripts/defecto.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          DUENO: ${{ github.repository_owner }}

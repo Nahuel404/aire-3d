@@ -1,5 +1,5 @@
 // Interfaz. No contiene física: edita la configuración y muestra lo que el motor mide.
-import { escenarios, resolver, clone, CAT, PANELES, PORT_NAMES, CFM } from './config.js'
+import { escenarios, resolver, clone, CAT, DEFECTO, PANELES, PORT_NAMES, CFM } from './config.js'
 import { GROUPS, FIELDS, PROV_COLORS, RAMPS } from './render.js'
 import { perfCoef } from './geometry.js'
 import { cfm } from './solver.js'
@@ -61,7 +61,7 @@ export class UI {
   }
   equipo(L) { // selección de piezas del catálogo
     const A = this.a, e = A.cfg.eq, opt = (sel, id, t, on) => { const o = el('option', { value: id }, t); if (on) o.selected = true; sel.append(o) }
-    const sel = el('select', { 'aria-label': 'Equipo', onchange: v => A.usar(CAT.equipos[v.target.value]) }); if (!CAT.equipos[e.id]) opt(sel, '', e.nombre, true); for (const q of Object.values(CAT.equipos)) opt(sel, q.id, q.nombre, q.id === e.id)
+    const sel = el('select', { 'aria-label': 'Equipo', onchange: v => A.usar(CAT.equipos[v.target.value]) }); if (!CAT.equipos[e.id]) opt(sel, '', e.nombre, true); for (const q of Object.values(CAT.equipos).sort((a, b) => (b.id === DEFECTO) - (a.id === DEFECTO))) opt(sel, q.id, q.nombre, q.id === e.id)
     const g = el('div', { class: 'grid', style: 'grid-template-columns:auto minmax(0,1fr)' }); for (const [k, col, t] of [['gabinete', 'gabinetes', 'Gabinete'], ['placa', 'placas', 'Placa'], ['cpu', 'cpus', 'CPU'], ['gpu', 'gpus', 'GPU'], ['refrigeracion', 'refrigeracion', 'Refrigeración'], ['fuente', 'fuentes', 'Fuente']]) { const s = el('select', { 'aria-label': t, onchange: v => A.pieza(k, v.target.value) }), cur = k === 'refrigeracion' ? e.refrigeracion.modelo : e[k]; for (const q of Object.values(CAT[col])) opt(s, q.id, q.nombre, q.id === cur); g.append(el('span', {}, t), s) }
     const d = el('details', {}, el('summary', {}, 'Cambiar piezas'), g); d.open = this.pOpen; d.ontoggle = () => { this.pOpen = d.open }
     L.append(box('00 EQUIPO', 'modelos', sel, d, el('div', { class: 'bar' }, btn('EDITAR JSON', () => this.editor()), btn('CÓMO APORTAR', () => this.modal(`<button data-x>CERRAR</button><h2>Sumar tu gabinete o componente</h2><p>1. Elegí el equipo más parecido al tuyo y abrí [EDITAR JSON].<br>2. Cambiá el "id", el nombre y las medidas. [PROBAR] marca los errores y lo arma en 3D.<br>3. Cuando esté bien, copialo y mandalo por pull request a la carpeta indicada.</p><p>La guía completa, con los ejes y cómo medir, está en <a href="https://github.com/Nahuel404/aire-3d/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener" style="color:inherit">CONTRIBUTING.md</a>.</p>`)))))

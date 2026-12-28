@@ -1,10 +1,12 @@
 // npm run validar — formato, referencias, colisiones y malla de cada equipo. No necesita GPU.
-import { leer } from './catalogo.mjs'
+import fs from 'node:fs'; import { leer, RAIZ } from './catalogo.mjs'; import { revisarConfig, FIJO } from './defecto.mjs'
 import { validarEsquema, reglas } from '../src/esquema.js'
 import { setCatalog, resolver, conPieza } from '../src/config.js'
 import { buildModel, buildGrid, rasterize } from '../src/geometry.js'
 const { cat, esq, err } = leer(), bad = err.slice(), avisos = []; let n = 0
 for (const [col, L] of Object.entries(cat)) for (const [id, o] of Object.entries(L)) { n++; const e = validarEsquema(o, esq[col]); let R = e; if (!e.length) R = reglas(col, o, cat); for (const m of R) bad.push([`modelos/${col}/${id}.json`, m]) }
+for (const m of revisarConfig(fs.readFileSync(RAIZ + '/src/config.js', 'utf8'))) bad.push(['src/config.js', m])
+if (!cat.equipos[FIJO]) bad.push([`modelos/equipos/${FIJO}.json`, 'es el equipo por defecto: no se puede borrar ni renombrar'])
 if (!bad.length) {
   setCatalog(cat); const usados = new Set()
   const armar = (ruta, eq) => { // arma, busca colisiones y comprueba que el aire tenga por dónde pasar

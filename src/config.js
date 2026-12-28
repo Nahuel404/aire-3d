@@ -50,7 +50,7 @@ export function resolver(eq, cat = CAT) {
     gpu: { len: gpu.largo, wid: gpu.ancho, th: gpu.grosor, gap: aj.gpuPiso ?? by + b.ranuraGpu - gpu.grosor, zgap: aj.gpuPlaca ?? 10, fanD: gpu.ventiladores.aspas, through: gpu.pasoDeAire, pos: gpu.ventiladores.posiciones, max: gpu.potencia.maxima },
     hx: aio ? { tipo: 'aio', montaje: rf.montaje, medida: ref.radiador.medida, len: ref.radiador.largo, w: ref.radiador.ancho, t: ref.radiador.espesor, tRef: ref.radiador.espesor, ...ref.perdida } : { tipo: 'aire', w: ref.torre.ancho, t: ref.torre.profundidad, tRef: ref.torre.profundidad, top: ref.torre.alto, base: ref.torre.base, ...ref.perdida },
     psu: { L: psu.largo, H: psu.ancho, T: psu.grosor, pos: g.fuente.posicion, aspira: g.fuente.aspira },
-    cpuMax: cpu.potencia.maxima, typ: { gpu: gpu.potencia.tipica, cpu: cpu.potencia.tipica, rpm: gpu.rpmTipica }, cables: clone(eq.cables ?? []), mangueras: clone(eq.mangueras ?? []), mediciones: clone(eq.mediciones ?? []),
+    cpuMax: cpu.potencia.maxima, typ: { gpu: gpu.potencia.tipica, cpu: cpu.potencia.tipica, rpm: gpu.rpmTipica }, cables: eq.cables ? clone(eq.cables) : null /* null: trazado automático */, mangueras: clone(eq.mangueras ?? []), mediciones: clone(eq.mediciones ?? []),
     fans, open,
     power: { gpu: P.gpu, cpu: P.cpu, vrm: P.vrm, ram: P.ram, ssd: P.ssd, board: P.placa, psu: P.fuente },
     // UA [W/K] a vref [m/s]; nat: fracción mínima por convección natural; R: resistencia interna [K/W]
@@ -67,8 +67,8 @@ export const defaults = (id = DEFECTO) => resolver(CAT.equipos[id])
 export function conPieza(eq, k, id, cat = CAT) {
   const e = clone(eq); delete e.mediciones; e.id = 'personalizado'; e.nombre = 'Equipo personalizado'
   if (k === 'refrigeracion') e.refrigeracion = { modelo: id, rpm: cat.refrigeracion[id].rpmTipica }; else e[k] = id
-  if (k === 'gabinete') { const g = cat.gabinetes[id]; e.ajustes = {}; e.cables = []; e.mangueras = []; e.ventiladores = {}; for (const m of g.montajes) if (m.deFabrica) e.ventiladores[m.id] = { modelo: m.sugerido ?? 'generico-120x25', sentido: m.deFabrica, rpm: 1200 }; delete e.refrigeracion.montaje }
-  if (k === 'placa' || k === 'gpu') { e.ajustes = {}; e.cables = [] }
+  if (k === 'gabinete') { const g = cat.gabinetes[id]; e.ajustes = {}; delete e.cables; e.mangueras = []; e.ventiladores = {}; for (const m of g.montajes) if (m.deFabrica) e.ventiladores[m.id] = { modelo: m.sugerido ?? 'generico-120x25', sentido: m.deFabrica, rpm: 1200 }; delete e.refrigeracion.montaje }
+  if (k === 'placa' || k === 'gpu') { e.ajustes = {}; delete e.cables }
   const r = cat.refrigeracion[e.refrigeracion.modelo], g = cat.gabinetes[e.gabinete]
   if (r.tipo === 'aio' && !e.refrigeracion.montaje) { const m = g.montajes.filter(m => m.radiador >= r.radiador.medida).sort((a, b) => !!e.ventiladores[a.id] - !!e.ventiladores[b.id])[0]; if (!m) throw new Error(`${g.nombre} no admite un radiador de ${r.radiador.medida} mm`); e.refrigeracion.montaje = m.id; e.refrigeracion.sentido = m.panel === 'frente' ? 'entra' : 'sale'; delete e.ventiladores[m.id]; e.mangueras = [] }
   if (r.tipo === 'aire') e.mangueras = []

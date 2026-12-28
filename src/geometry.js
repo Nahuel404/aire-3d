@@ -53,10 +53,23 @@ export function buildModel(c) {
     else m.hoses = [0, 1].map(i => { const h = m.hx, e = h.a.map((v, k) => (v + h.b[k]) / 2), s = [q.x + 14 * i - 7, q.y + 12, zb + q.hgt - 4]; e[h.long] = Math.abs(h.a[h.long] - q[['x', 'y'][h.long]]) > Math.abs(h.b[h.long] - q[['x', 'y'][h.long]]) ? h.a[h.long] + 6 : h.b[h.long] - 6; e[h.short] += 26 * i - 13; const mid = s.map((v, k) => (v + e[k]) / 2); mid[2] = Math.min(K.W - 12, Math.max(s[2], e[2]) + 26); return [s, [s[0], s[1] + 8, s[2] + 22], mid, e] })
     m.drags.push({ name: 'Mangueras AIO', path: m.hoses, b: 31 })
   }
-  for (const k of c.cables) m.drags.push({ name: k.nombre, box: k.caja.map(p => [p[0], p[1] + fl, p[2]]), b: k.arrastre })
-  m.wires = c.cables.filter(k => k.recorrido).map(k => ({ r: k.grosor ?? 4, path: k.recorrido.map(p => [p[0], p[1] + fl, p[2]]) }))
+  const cables = c.cables ? c.cables.map(k => ({ ...k, caja: k.caja?.map(p => [p[0], p[1] + fl, p[2]]), recorrido: k.recorrido?.map(p => [p[0], p[1] + fl, p[2]]) })) : cablesTipicos(m, by, zb)
+  for (const k of cables) m.drags.push(k.caja ? { name: k.nombre, box: k.caja, b: k.arrastre } : { name: k.nombre, path: [k.recorrido], b: arrastreCilindro(k.grosor, c.h), paso: c.h / 3 })
+  m.wires = cables.filter(k => k.recorrido).map(k => ({ r: k.grosor ?? 4, path: k.recorrido }))
   m.zb = zb; m.q = q; m.by = by; m.issues = collisions(m)
   return m
+}
+
+// Cilindro en flujo cruzado (Cd ≈ 1,1) repartido en la fila de celdas que atraviesa: la fuerza por metro no depende de la malla
+const arrastreCilindro = (r, h) => Math.min(600, 0.5 * AIR.rho * 1.1 * (2 * r / 1000) / (h / 1000) ** 2)
+// Cables de un equipo que no los describe: del conector al hueco de la bandeja más cercano. Trazado orientativo.
+function cablesTipicos(m, by, zb) {
+  const { c, K } = m, b = c.board, g = m.gpu, H = m.parts.filter(t => t.ax === 2).flatMap(t => t.ab.filter(a => a.rect).map(a => ({ r: a.rect, z: t.pos }))); if (!H.length) return []
+  const cl = (v, a, e) => Math.max(a, Math.min(e, v)), hueco = p => H.map(({ r, z }) => { const q = [cl(p[0], Math.min(r[0] + 10, (r[0] + r[2]) / 2), Math.max(r[2] - 10, (r[0] + r[2]) / 2)), cl(p[1], Math.min(r[1] + 10, (r[1] + r[3]) / 2), Math.max(r[3] - 10, (r[1] + r[3]) / 2)), z + 2]; return { q, d: Math.hypot(p[0] - q[0], p[1] - q[1]) } }).sort((x, y) => x.d - y.d)[0].q
+  const via = (p, z) => { const q = hueco(p); return [[q[0], q[1], z], q] }, zg = Math.min(K.W - 8, g.z1 + 14), yg = (g.y0 + g.y1) / 2, xe = Math.min(K.L - 40, g.x1 + 14), bx = b.x + b.w, p24 = [bx - 4, by + b.hgt * .6, zb + 8], pc = [b.x + 30, by + b.hgt - 5, zb + 8], yt = Math.min(K.H - 8, by + b.hgt + 8)
+  return [{ nombre: 'Cable GPU', grosor: 5, recorrido: [[g.x1 * .55, yg, g.z1 + 2], [g.x1 * .62, yg, zg], [xe, yg, Math.min(zg, g.z1)], ...via([xe, yg], zb + 22)] },
+    { nombre: 'Cable de 24 pines', grosor: 8, recorrido: [p24, [bx + 4, p24[1], zb + 18], ...via([bx + 12, p24[1]], zb + 12)] },
+    { nombre: 'Cable de CPU', grosor: 4, recorrido: [pc, [pc[0] + 8, yt, zb + 10], [hueco([pc[0], yt])[0], yt, zb + 10], ...via([pc[0], yt], zb + 6)] }]
 }
 
 // ---------- Colisiones e imposibles ----------
@@ -241,7 +254,7 @@ export function rasterize(m, G) {
   for (const d of m.drags) {
     const id = mat({ b: d.b, a: 0, per: 1, sol: 0, name: d.name }), put = q => { for (let ax = 0; ax < 3; ax++) if (!M[ax][q]) M[ax][q] = id }
     if (d.box) cells(d.box[0], d.box[1], put)
-    else for (const path of d.path) for (const p of spline(path, 60)) {
+    else for (const path of d.path) for (const p of spline(path, d.paso ? Math.ceil(path.slice(1).reduce((a, q, i) => a + Math.hypot(...q.map((v, k) => v - path[i][k])), 0) * 1.3 / d.paso) : 60)) {
       const i = near(0, p[0] - .01), j = near(1, p[1]), k = near(2, p[2]); const at = (a, v) => { const n = G.n[a]; let i = 0; while (i < n.length - 2 && n[i + 1] <= v) i++; return i }
       put(at(0, p[0]) + nx * (at(1, p[1]) + ny * at(2, p[2])))
     }

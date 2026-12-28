@@ -108,6 +108,43 @@ Es lo más valioso que podés aportar: permite calibrar el modelo. Dejá la PC 2
 
 La app las muestra al lado de lo que calcula.
 
+## Cables y mangueras
+
+Van en el equipo, no en el gabinete, porque dependen de cómo armó la PC cada uno. **Son opcionales:** si no ponés `cables`, el simulador traza solo los de GPU, 24 pines y CPU hasta el hueco de la bandeja más cercano. Con `"cables": []` queda sin cables.
+
+Para describir los tuyos alcanza con puntos y grosor:
+
+```json
+"cables": [
+  {"nombre": "Cable GPU", "grosor": 4.5,
+   "recorrido": [[132, 62, 246], [142, 9, 248], [250, 9, 224]]}
+]
+```
+
+- **`recorrido`**: puntos `[x, y, z]` en milímetros, con los mismos ejes del gabinete. Se unen con una curva; con 3 a 6 puntos alcanza.
+- **`grosor`**: el **radio** del mazo, en milímetros. Un cable de GPU ronda 4 a 5; el de 24 pines, 8.
+
+De ahí salen el dibujo y cuánto frena el aire.
+
+Para ubicar los puntos, abrí la app con tu equipo, activá `[CORTE X]`, `[CORTE Y]` y `[CORTE Z]` y mové los controles: el panel `16 SONDA` muestra las coordenadas donde se cruzan. Ahí la Y se mide desde el escritorio, así que **restale la altura de las patas**.
+
+**Mangueras del AIO.** Funcionan parecido, en `mangueras`: una lista de puntos por manguera. Si no las ponés, se trazan solas.
+
+```json
+"mangueras": [
+  [[91, 192, 148], [183, 264, 161], [302, 261, 40]],
+  [[105, 192, 148], [183, 248, 161], [302, 235, 40]]
+]
+```
+
+**Mazos sueltos (avanzado).** Para un manojo sin forma clara, como los cables amontonados detrás de la bandeja, usá una zona en lugar de un recorrido: `"caja"` con dos esquinas opuestas y `"arrastre"` con cuánto frena (25 a 35 es un mazo típico).
+
+```json
+{"nombre": "Cables detrás de la bandeja", "caja": [[152, 0, 25], [195, 157, 98]], "arrastre": 26}
+```
+
+Los cables no chocan con las piezas: si uno atraviesa la GPU, el control no lo marca. Miralo en 3D antes de mandarlo.
+
 ## Sé honesto con los datos
 
 - **`estado`**: `medido` (con regla o instrumento), `ficha` (del fabricante, con el link en `fuentes`) o `estimado` si algún dato importante es una suposición. Un modelo estimado se acepta igual.

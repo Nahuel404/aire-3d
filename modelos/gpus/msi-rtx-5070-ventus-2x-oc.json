@@ -1,0 +1,19 @@
+{
+  "$schema": "../../esquemas/gpu.schema.json",
+  "id": "msi-rtx-5070-ventus-2x-oc",
+  "nombre": "MSI GeForce RTX 5070 Ventus 2X OC",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": ["https://www.noobfeed.com/hardware/rtx5070-two-fan-vs-three-fan-comparion"],
+  "notas": "UA ajustado para dar cerca de 70 °C a 250 W en banco abierto. Curva de ventiladores e interior del disipador: estimados.",
+  "largo": 236,
+  "ancho": 126,
+  "grosor": 50,
+  "pasoDeAire": 60,
+  "ventiladores": {"posiciones": [0.27, 0.73], "aspas": 95, "cubo": 34, "rpmNominal": 3000, "caudalMax": 46, "presionMax": 70},
+  "rpmTipica": 1900,
+  "potencia": {"tipica": 250, "maxima": 300},
+  "termico": {"UA": 17, "vref": 2.5, "C": 420, "R": 0.06},
+  "laterales": {"area": 0.6, "agujero": 5, "espesor": 1.5},
+  "backplate": {"area": 0.45, "agujero": 5, "espesor": 1.5}
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "../../esquemas/fuente.schema.json",
+  "id": "asus-prime-750w-gold",
+  "nombre": "ASUS Prime 750W Gold (AP-750G)",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "largo": 150,
+  "ancho": 150,
+  "grosor": 86,
+  "ventilador": {"aspas": 130, "cubo": 45, "rpmNominal": 1800, "caudalMax": 80, "presionMax": 35},
+  "rpmTipica": 700
+}

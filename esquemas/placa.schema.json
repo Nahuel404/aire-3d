@@ -1,0 +1,156 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Placa madre",
+ "type": "object",
+ "properties": {
+  "$schema": {
+   "type": "string",
+   "description": "Ruta al esquema"
+  },
+  "id": {
+   "type": "string",
+   "description": "Igual al nombre del archivo, sin .json",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "nombre": {
+   "type": "string",
+   "description": "Nombre visible",
+   "minLength": 3
+  },
+  "autor": {
+   "type": "string",
+   "description": "Tu usuario de GitHub"
+  },
+  "estado": {
+   "enum": [
+    "medido",
+    "ficha",
+    "estimado"
+   ],
+   "description": "medido: con regla o instrumento · ficha: datos del fabricante · estimado: si algún dato importante es una suposición"
+  },
+  "fuentes": {
+   "type": "array",
+   "description": "Links a la ficha, review u hoja de datos",
+   "items": {
+    "type": "string",
+    "pattern": "^https?://"
+   },
+   "minItems": 0
+  },
+  "notas": {
+   "type": "string",
+   "description": "Qué está medido, qué es supuesto y con qué margen"
+  },
+  "formato": {
+   "enum": [
+    "E-ATX",
+    "ATX",
+    "Micro-ATX",
+    "Mini-ITX"
+   ]
+  },
+  "ancho": {
+   "type": "number",
+   "description": "Eje X, mm",
+   "minimum": 150,
+   "maximum": 350
+  },
+  "alto": {
+   "type": "number",
+   "description": "Eje Y, mm",
+   "minimum": 150,
+   "maximum": 350
+  },
+  "cpu": {
+   "type": "array",
+   "description": "Centro del socket [x,y] desde la esquina trasera inferior",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 2,
+   "maxItems": 2
+  },
+  "ranuraGpu": {
+   "type": "number",
+   "description": "Altura del backplate de la GPU desde el borde inferior de la placa, mm",
+   "minimum": 10,
+   "maximum": 300
+  },
+  "ram": {
+   "type": "object",
+   "properties": {
+    "x": {
+     "type": "number",
+     "description": "Centro del primer módulo"
+    },
+    "paso": {
+     "type": "number",
+     "description": "Entre módulos instalados",
+     "minimum": 5,
+     "maximum": 40
+    },
+    "y": {
+     "type": "number",
+     "description": "Borde inferior"
+    }
+   },
+   "required": [
+    "x",
+    "paso",
+    "y"
+   ],
+   "additionalProperties": false
+  },
+  "conectores": {
+   "type": "array",
+   "description": "Bloque de conectores traseros [x0,y0,x1,y1,alto]",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 5,
+   "maxItems": 5
+  },
+  "disipadores": {
+   "type": "array",
+   "description": "Disipadores de VRM",
+   "items": {
+    "type": "array",
+    "description": "",
+    "items": {
+     "type": "number"
+    },
+    "minItems": 5,
+    "maxItems": 5
+   },
+   "minItems": 0
+  },
+  "ssd": {
+   "type": "array",
+   "description": "[x0,y0,x1,y1]",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 4,
+   "maxItems": 4
+  }
+ },
+ "required": [
+  "$schema",
+  "id",
+  "nombre",
+  "autor",
+  "estado",
+  "fuentes",
+  "formato",
+  "ancho",
+  "alto",
+  "cpu",
+  "ranuraGpu",
+  "ram",
+  "conectores",
+  "disipadores",
+  "ssd"
+ ],
+ "additionalProperties": false
+}

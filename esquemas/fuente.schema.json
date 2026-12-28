@@ -1,0 +1,142 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Fuente",
+ "type": "object",
+ "properties": {
+  "$schema": {
+   "type": "string",
+   "description": "Ruta al esquema"
+  },
+  "id": {
+   "type": "string",
+   "description": "Igual al nombre del archivo, sin .json",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "nombre": {
+   "type": "string",
+   "description": "Nombre visible",
+   "minLength": 3
+  },
+  "autor": {
+   "type": "string",
+   "description": "Tu usuario de GitHub"
+  },
+  "estado": {
+   "enum": [
+    "medido",
+    "ficha",
+    "estimado"
+   ],
+   "description": "medido: con regla o instrumento · ficha: datos del fabricante · estimado: si algún dato importante es una suposición"
+  },
+  "fuentes": {
+   "type": "array",
+   "description": "Links a la ficha, review u hoja de datos",
+   "items": {
+    "type": "string",
+    "pattern": "^https?://"
+   },
+   "minItems": 0
+  },
+  "notas": {
+   "type": "string",
+   "description": "Qué está medido, qué es supuesto y con qué margen"
+  },
+  "largo": {
+   "type": "number",
+   "description": "Eje X, mm",
+   "minimum": 80,
+   "maximum": 250
+  },
+  "ancho": {
+   "type": "number",
+   "description": "mm",
+   "minimum": 80,
+   "maximum": 180
+  },
+  "grosor": {
+   "type": "number",
+   "description": "Sobre el eje de su ventilador, mm",
+   "minimum": 40,
+   "maximum": 120
+  },
+  "ventilador": {
+   "type": "object",
+   "properties": {
+    "aspas": {
+     "type": "number",
+     "description": "Diámetro barrido por las aspas, mm",
+     "minimum": 20,
+     "maximum": 220
+    },
+    "cubo": {
+     "type": "number",
+     "description": "Diámetro del cubo central, mm",
+     "minimum": 5,
+     "maximum": 100
+    },
+    "rpmNominal": {
+     "type": "number",
+     "description": "rpm a las que valen los datos",
+     "minimum": 100,
+     "maximum": 8000
+    },
+    "caudalMax": {
+     "type": "number",
+     "description": "Caudal en descarga libre, CFM",
+     "minimum": 1,
+     "maximum": 300
+    },
+    "presionMax": {
+     "type": "number",
+     "description": "Presión estática máxima, Pa (1 mmH₂O = 9,81 Pa)",
+     "minimum": 0.5,
+     "maximum": 500
+    },
+    "curva": {
+     "type": "array",
+     "description": "Opcional. Puntos [CFM, Pa] de la hoja de datos, con el caudal en aumento y la presión en descenso",
+     "items": {
+      "type": "array",
+      "description": "",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2,
+     "maxItems": 8
+    }
+   },
+   "required": [
+    "aspas",
+    "cubo",
+    "rpmNominal",
+    "caudalMax",
+    "presionMax"
+   ],
+   "additionalProperties": false
+  },
+  "rpmTipica": {
+   "type": "number",
+   "description": "",
+   "minimum": 0,
+   "maximum": 3000
+  }
+ },
+ "required": [
+  "$schema",
+  "id",
+  "nombre",
+  "autor",
+  "estado",
+  "fuentes",
+  "largo",
+  "ancho",
+  "grosor",
+  "ventilador",
+  "rpmTipica"
+ ],
+ "additionalProperties": false
+}

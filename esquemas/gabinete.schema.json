@@ -1,0 +1,469 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Gabinete",
+ "type": "object",
+ "properties": {
+  "$schema": {
+   "type": "string",
+   "description": "Ruta al esquema"
+  },
+  "id": {
+   "type": "string",
+   "description": "Igual al nombre del archivo, sin .json",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "nombre": {
+   "type": "string",
+   "description": "Nombre visible",
+   "minLength": 3
+  },
+  "autor": {
+   "type": "string",
+   "description": "Tu usuario de GitHub"
+  },
+  "estado": {
+   "enum": [
+    "medido",
+    "ficha",
+    "estimado"
+   ],
+   "description": "medido: con regla o instrumento · ficha: datos del fabricante · estimado: si algún dato importante es una suposición"
+  },
+  "fuentes": {
+   "type": "array",
+   "description": "Links a la ficha, review u hoja de datos",
+   "items": {
+    "type": "string",
+    "pattern": "^https?://"
+   },
+   "minItems": 0
+  },
+  "notas": {
+   "type": "string",
+   "description": "Qué está medido, qué es supuesto y con qué margen"
+  },
+  "dimensiones": {
+   "type": "object",
+   "properties": {
+    "profundidad": {
+     "type": "number",
+     "description": "Eje X, mm",
+     "minimum": 100,
+     "maximum": 900
+    },
+    "altura": {
+     "type": "number",
+     "description": "Eje Y, total con patas, mm",
+     "minimum": 100,
+     "maximum": 1200
+    },
+    "ancho": {
+     "type": "number",
+     "description": "Eje Z, mm",
+     "minimum": 60,
+     "maximum": 700
+    },
+    "patas": {
+     "type": "number",
+     "description": "Luz entre la mesa y la base, mm",
+     "minimum": 2,
+     "maximum": 150
+    }
+   },
+   "required": [
+    "profundidad",
+    "altura",
+    "ancho",
+    "patas"
+   ],
+   "additionalProperties": false
+  },
+  "juntas": {
+   "type": "number",
+   "description": "Rendija equivalente de las juntas, mm. Si no sabés: 0,6",
+   "minimum": 0,
+   "maximum": 5
+  },
+  "paneles": {
+   "type": "object",
+   "properties": {
+    "frente": {
+     "$ref": "#/$defs/panel"
+    },
+    "trasera": {
+     "$ref": "#/$defs/panel"
+    },
+    "techo": {
+     "$ref": "#/$defs/panel"
+    },
+    "piso": {
+     "$ref": "#/$defs/panel"
+    },
+    "lateral": {
+     "$ref": "#/$defs/panel"
+    },
+    "vidrio": {
+     "$ref": "#/$defs/panel"
+    }
+   },
+   "required": [
+    "frente",
+    "trasera",
+    "techo",
+    "piso",
+    "lateral",
+    "vidrio"
+   ],
+   "additionalProperties": false,
+   "description": "frente y trasera usan ejes (Y,Z); techo y piso (X,Z); lateral y vidrio (X,Y)"
+  },
+  "tabiques": {
+   "type": "array",
+   "description": "Chapas interiores: bandeja, túnel de fuente",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "nombre": {
+      "type": "string",
+      "description": ""
+     },
+     "eje": {
+      "enum": [
+       "x",
+       "y",
+       "z"
+      ],
+      "description": "Eje perpendicular a la chapa"
+     },
+     "posicion": {
+      "type": "number",
+      "description": "mm sobre ese eje"
+     },
+     "rect": {
+      "type": "array",
+      "description": "[mín1, mín2, máx1, máx2] en mm, en los ejes del panel",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4
+     },
+     "aberturas": {
+      "type": "array",
+      "description": "Sin \"perforado\" es un hueco libre",
+      "items": {
+       "$ref": "#/$defs/abertura"
+      },
+      "minItems": 0
+     }
+    },
+    "required": [
+     "id",
+     "nombre",
+     "eje",
+     "posicion",
+     "rect"
+    ],
+    "additionalProperties": false
+   },
+   "minItems": 0
+  },
+  "placa": {
+   "type": "object",
+   "properties": {
+    "posicion": {
+     "type": "array",
+     "description": "Esquina trasera inferior de la placa, apoyada en la bandeja [x,y,z]",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "formatos": {
+     "type": "array",
+     "description": "",
+     "items": {
+      "enum": [
+       "E-ATX",
+       "ATX",
+       "Micro-ATX",
+       "Mini-ITX"
+      ]
+     },
+     "minItems": 1
+    }
+   },
+   "required": [
+    "posicion",
+    "formatos"
+   ],
+   "additionalProperties": false
+  },
+  "fuente": {
+   "type": "object",
+   "properties": {
+    "posicion": {
+     "type": "array",
+     "description": "Esquina mínima [x,y,z]. Expulsa por la trasera",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "aspira": {
+     "enum": [
+      "lateral",
+      "piso",
+      "techo",
+      "vidrio"
+     ],
+     "description": "Hacia dónde mira su ventilador"
+    }
+   },
+   "required": [
+    "posicion",
+    "aspira"
+   ],
+   "additionalProperties": false
+  },
+  "montajes": {
+   "type": "array",
+   "description": "Lugares para ventiladores",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "nombre": {
+      "type": "string",
+      "description": ""
+     },
+     "panel": {
+      "enum": [
+       "frente",
+       "trasera",
+       "techo",
+       "piso",
+       "lateral",
+       "vidrio"
+      ]
+     },
+     "centros": {
+      "type": "array",
+      "description": "Centro de cada ventilador en los ejes del panel",
+      "items": {
+       "type": "array",
+       "description": "",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 2,
+       "maxItems": 2
+      },
+      "minItems": 1,
+      "maxItems": 6
+     },
+     "tamano": {
+      "enum": [
+       80,
+       92,
+       120,
+       140,
+       180,
+       200
+      ]
+     },
+     "separacion": {
+      "type": "number",
+      "description": "Del panel al ventilador, mm",
+      "minimum": 0,
+      "maximum": 60
+     },
+     "radiador": {
+      "enum": [
+       120,
+       140,
+       240,
+       280,
+       360,
+       420
+      ],
+      "description": "Radiador más grande que admite"
+     },
+     "deFabrica": {
+      "enum": [
+       "entra",
+       "sale"
+      ],
+      "description": "Si trae ventiladores incluidos"
+     },
+     "sugerido": {
+      "type": "string",
+      "description": "Ventilador que se usa si alguien activa este montaje"
+     }
+    },
+    "required": [
+     "id",
+     "nombre",
+     "panel",
+     "centros",
+     "tamano",
+     "separacion"
+    ],
+    "additionalProperties": false
+   },
+   "minItems": 1
+  },
+  "limites": {
+   "type": "object",
+   "properties": {
+    "gpuLargo": {
+     "type": "number",
+     "description": "mm"
+    },
+    "coolerAlto": {
+     "type": "number",
+     "description": "mm"
+    }
+   },
+   "required": [],
+   "additionalProperties": false,
+   "description": "Máximos que publica el fabricante"
+  }
+ },
+ "required": [
+  "$schema",
+  "id",
+  "nombre",
+  "autor",
+  "estado",
+  "fuentes",
+  "dimensiones",
+  "juntas",
+  "paneles",
+  "placa",
+  "fuente",
+  "montajes"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "abertura": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "Único en el gabinete",
+     "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "nombre": {
+     "type": "string",
+     "description": "Nombre visible"
+    },
+    "rect": {
+     "type": "array",
+     "description": "[mín1, mín2, máx1, máx2] en mm, en los ejes del panel",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "circulo": {
+     "type": "array",
+     "description": "[centro1, centro2, radio] en mm",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "perforado": {
+     "type": "object",
+     "properties": {
+      "area": {
+       "type": "number",
+       "description": "Fracción de área abierta: 0,45 = 45 %",
+       "minimum": 0.01,
+       "maximum": 1
+      },
+      "agujero": {
+       "type": "number",
+       "description": "Diámetro o lado del agujero, mm",
+       "minimum": 0.2,
+       "maximum": 60
+      },
+      "espesor": {
+       "type": "number",
+       "description": "Espesor de la chapa o malla, mm",
+       "minimum": 0.1,
+       "maximum": 30
+      }
+     },
+     "required": [
+      "area",
+      "agujero",
+      "espesor"
+     ],
+     "additionalProperties": false,
+     "description": "Chapa o malla. De acá salen las pérdidas de presión."
+    },
+    "filtro": {
+     "type": "boolean",
+     "description": "true si trae filtro antipolvo"
+    }
+   },
+   "required": [
+    "id",
+    "nombre"
+   ],
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "rect"
+     ]
+    },
+    {
+     "required": [
+      "circulo"
+     ]
+    }
+   ]
+  },
+  "panel": {
+   "type": "object",
+   "properties": {
+    "material": {
+     "enum": [
+      "chapa",
+      "vidrio",
+      "abierto"
+     ],
+     "description": "abierto: el panel no existe"
+    },
+    "aberturas": {
+     "type": "array",
+     "description": "",
+     "items": {
+      "$ref": "#/$defs/abertura"
+     },
+     "minItems": 0
+    }
+   },
+   "required": [
+    "material"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

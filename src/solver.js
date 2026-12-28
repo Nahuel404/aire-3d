@@ -42,7 +42,7 @@ export class Solver {
     const R = custom?.R ?? rasterize(model, G)
     this.model = model; this.G = G; this.R = R; this.N = R.N
     if (!same) { for (const b of Object.values(this.buf ?? {})) b.destroy(); this.buf = {}; this.alloc() }
-    this.groupsCache = {}
+    this.groupsCache = {}; this.last = null // una medición de la geometría anterior ya no vale
     this.fresh = true; this.uploadGeometry(); this.uploadParams()
     if (!same) this.reset(); else { this.killSolidVelocity(); this.restartAverage() }
     return same
@@ -214,9 +214,9 @@ export class Solver {
     o.toAir = Object.values(o.nodes).reduce((a, n) => a + n.q, 0)
     o.Hnet = port.reduce((a, p) => a + p.Hout - p.Hin, 0); o.Hwall = wall.reduce((a, p) => a + p.heat, 0)
     o.volume = R.volIn; o.air = { mean: Ta + st[16] / (R.volFree ?? 1), max: Ta + st[17], umax: st[18], stagnant: st[19] / (R.volFree ?? 1) }; o.reentry = o.Qin > 1e-6 ? port.reduce((a, p) => a + p.Qi * p.reentry, 0) / o.Qin : 0
-    const g = ['fan:gpu1', 'fan:gpu2'].map(k => o.ports[k]).filter(Boolean), s = (f) => { const Q = g.reduce((a, x) => a + x.Qi, 0); return Q > 1e-6 ? g.reduce((a, x) => a + x.Qi * f(x), 0) / Q : null }
+    const g = Object.entries(o.ports).filter(([k]) => /^fan:gpu\d*$/.test(k)).map(x => x[1]), s = (f) => { const Q = g.reduce((a, x) => a + x.Qi, 0); return Q > 1e-6 ? g.reduce((a, x) => a + x.Qi * f(x), 0) / Q : null }
     o.gpu = { Q: g.reduce((a, x) => a + x.Q, 0), Tin: s(x => x.Ti ?? 0), Tout: o.ports.gpuOut?.Ti, prov: [0, 1, 2, 3, 4].map(i => s(x => x.prov[i])), recirc: s(x => x.gpuPass), initial: s(x => x.initial), reentry: s(x => x.reentry), age: s(x => x.age) }
-    const rq = o.ports.radIn; o.rad = { Tin: rq ? (rq.Q >= 0 ? rq.Ti : o.ports['port:side']?.Ti) : null, Tout: rq ? (rq.Q >= 0 ? o.ports['port:side']?.To : rq.To) : null, Q: rq?.Q }
+    const hi = o.ports.hxIn, ho = o.ports.hxOut, fw = hi?.Q >= 0; o.rad = { Tin: hi && ho ? (fw ? hi.Ti : ho.To) : null, Tout: hi && ho ? (fw ? ho.Ti : hi.To) : null, Q: hi?.Q }
     o.probe = { u: [pr[0], pr[1], pr[2]], T: pr[3], p: pr[4] }
     return o
   }

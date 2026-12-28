@@ -1,0 +1,240 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Refrigeración de CPU",
+ "type": "object",
+ "properties": {
+  "$schema": {
+   "type": "string",
+   "description": "Ruta al esquema"
+  },
+  "id": {
+   "type": "string",
+   "description": "Igual al nombre del archivo, sin .json",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "nombre": {
+   "type": "string",
+   "description": "Nombre visible",
+   "minLength": 3
+  },
+  "autor": {
+   "type": "string",
+   "description": "Tu usuario de GitHub"
+  },
+  "estado": {
+   "enum": [
+    "medido",
+    "ficha",
+    "estimado"
+   ],
+   "description": "medido: con regla o instrumento · ficha: datos del fabricante · estimado: si algún dato importante es una suposición"
+  },
+  "fuentes": {
+   "type": "array",
+   "description": "Links a la ficha, review u hoja de datos",
+   "items": {
+    "type": "string",
+    "pattern": "^https?://"
+   },
+   "minItems": 0
+  },
+  "notas": {
+   "type": "string",
+   "description": "Qué está medido, qué es supuesto y con qué margen"
+  },
+  "tipo": {
+   "enum": [
+    "aio",
+    "aire"
+   ]
+  },
+  "radiador": {
+   "type": "object",
+   "properties": {
+    "medida": {
+     "enum": [
+      120,
+      140,
+      240,
+      280,
+      360,
+      420
+     ]
+    },
+    "largo": {
+     "type": "number",
+     "description": "mm",
+     "minimum": 100,
+     "maximum": 500
+    },
+    "ancho": {
+     "type": "number",
+     "description": "mm",
+     "minimum": 100,
+     "maximum": 200
+    },
+    "espesor": {
+     "type": "number",
+     "description": "mm",
+     "minimum": 15,
+     "maximum": 80
+    }
+   },
+   "required": [
+    "medida",
+    "largo",
+    "ancho",
+    "espesor"
+   ],
+   "additionalProperties": false
+  },
+  "bloque": {
+   "type": "object",
+   "properties": {
+    "lado": {
+     "type": "number",
+     "description": "mm",
+     "minimum": 30,
+     "maximum": 120
+    },
+    "alto": {
+     "type": "number",
+     "description": "mm",
+     "minimum": 20,
+     "maximum": 120
+    }
+   },
+   "required": [
+    "lado",
+    "alto"
+   ],
+   "additionalProperties": false
+  },
+  "torre": {
+   "type": "object",
+   "properties": {
+    "ancho": {
+     "type": "number",
+     "description": "Eje Y, mm",
+     "minimum": 60,
+     "maximum": 180
+    },
+    "profundidad": {
+     "type": "number",
+     "description": "Eje X, mm",
+     "minimum": 25,
+     "maximum": 170
+    },
+    "alto": {
+     "type": "number",
+     "description": "Total desde la placa, mm",
+     "minimum": 40,
+     "maximum": 200
+    },
+    "base": {
+     "type": "number",
+     "description": "Hasta la primera aleta, mm",
+     "minimum": 10,
+     "maximum": 90
+    }
+   },
+   "required": [
+    "ancho",
+    "profundidad",
+    "alto",
+    "base"
+   ],
+   "additionalProperties": false
+  },
+  "perdida": {
+   "type": "object",
+   "properties": {
+    "a": {
+     "type": "number",
+     "description": "Pa·s/m",
+     "minimum": 0,
+     "maximum": 200
+    },
+    "b": {
+     "type": "number",
+     "description": "Pa·s²/m²",
+     "minimum": 0,
+     "maximum": 200
+    }
+   },
+   "required": [
+    "a",
+    "b"
+   ],
+   "additionalProperties": false,
+   "description": "Caída de presión de todo el espesor: ΔP = a·v + b·v², con v la velocidad media frontal en m/s"
+  },
+  "ventilador": {
+   "type": "string",
+   "description": "id del ventilador que trae",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "rpmTipica": {
+   "type": "number",
+   "description": "",
+   "minimum": 0,
+   "maximum": 5000
+  },
+  "termico": {
+   "type": "object",
+   "properties": {
+    "UA": {
+     "type": "number",
+     "description": "Conductancia disipador-aire a vref, W/K",
+     "minimum": 0.1,
+     "maximum": 200
+    },
+    "vref": {
+     "type": "number",
+     "description": "Velocidad de referencia, m/s",
+     "minimum": 0.1,
+     "maximum": 20
+    },
+    "C": {
+     "type": "number",
+     "description": "Capacidad térmica, J/K",
+     "minimum": 5,
+     "maximum": 10000
+    }
+   },
+   "required": [
+    "UA",
+    "vref",
+    "C"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "$schema",
+  "id",
+  "nombre",
+  "autor",
+  "estado",
+  "fuentes",
+  "tipo",
+  "perdida",
+  "ventilador",
+  "rpmTipica",
+  "termico"
+ ],
+ "additionalProperties": false,
+ "oneOf": [
+  {
+   "required": [
+    "radiador",
+    "bloque"
+   ]
+  },
+  {
+   "required": [
+    "torre"
+   ]
+  }
+ ]
+}

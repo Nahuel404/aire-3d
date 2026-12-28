@@ -1,0 +1,14 @@
+{
+  "$schema": "../../esquemas/refrigeracion.schema.json",
+  "id": "generica-torre-120",
+  "nombre": "Cooler de torre genérico de 120 mm",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "tipo": "aire",
+  "torre": {"ancho": 120, "profundidad": 50, "alto": 155, "base": 45},
+  "perdida": {"a": 5, "b": 4},
+  "ventilador": "generico-120x25",
+  "rpmTipica": 1300,
+  "termico": {"UA": 14, "vref": 1.5, "C": 450}
+}

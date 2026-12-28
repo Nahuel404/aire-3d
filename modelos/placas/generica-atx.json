@@ -1,0 +1,18 @@
+{
+  "$schema": "../../esquemas/placa.schema.json",
+  "id": "generica-atx",
+  "nombre": "Placa ATX genérica",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "notas": "Distribución típica ATX de 305 × 244 mm.",
+  "formato": "ATX",
+  "ancho": 244,
+  "alto": 305,
+  "cpu": [95, 235],
+  "ranuraGpu": 138,
+  "ram": {"x": 157, "paso": 18, "y": 166},
+  "conectores": [-3, 167, 41, 299, 38],
+  "disipadores": [[43, 200, 60, 275, 28]],
+  "ssd": [101, 143, 181, 165]
+}

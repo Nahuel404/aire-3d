@@ -1,0 +1,11 @@
+{
+  "$schema": "../../esquemas/cpu.schema.json",
+  "id": "amd-ryzen-5-5600xt",
+  "nombre": "AMD Ryzen 5 5600XT",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "socket": "AM4",
+  "potencia": {"tipica": 55, "maxima": 120},
+  "termico": {"R": 0.42, "C": 90}
+}

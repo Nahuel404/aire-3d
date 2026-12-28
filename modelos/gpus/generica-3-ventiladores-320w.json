@@ -1,0 +1,19 @@
+{
+  "$schema": "../../esquemas/gpu.schema.json",
+  "id": "generica-3-ventiladores-320w",
+  "nombre": "GPU genérica de 3 ventiladores, 320 W",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "notas": "No es un producto real. Plantilla para placas grandes de triple ventilador.",
+  "largo": 320,
+  "ancho": 135,
+  "grosor": 60,
+  "pasoDeAire": 90,
+  "ventiladores": {"posiciones": [0.17, 0.5, 0.83], "aspas": 92, "cubo": 34, "rpmNominal": 3000, "caudalMax": 44, "presionMax": 65},
+  "rpmTipica": 1700,
+  "potencia": {"tipica": 320, "maxima": 400},
+  "termico": {"UA": 30, "vref": 2.5, "C": 800, "R": 0.045},
+  "laterales": {"area": 0.6, "agujero": 5, "espesor": 1.5},
+  "backplate": {"area": 0.45, "agujero": 5, "espesor": 1.5}
+}

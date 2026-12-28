@@ -150,7 +150,7 @@ export class Renderer {
   }
   // ---- escena a partir del mismo modelo que usa el solver ----
   setModel() {
-    const { model: m, G, R } = this.S, c = m.c, K = c.case, gi = Object.fromEntries(GROUPS.map((g, i) => [g[0], i])), tri = {}, edge = [], mm = v => v / 1000
+    const { model: m, G, R } = this.S, c = m.c, K = m.K, gi = Object.fromEntries(GROUPS.map((g, i) => [g[0], i])), tri = {}, edge = [], mm = v => v / 1000
     for (const g of GROUPS) tri[g[0]] = []
     const quad = (g, p, n, k = 0) => { for (const i of [0, 1, 2, 0, 2, 3]) tri[g].push(...p[i].map(mm), ...n, gi[g], k) }
     const E = (g, a, b, w = 0.7) => edge.push(...a.map(mm), ...b.map(mm), gi[g], w)
@@ -159,18 +159,21 @@ export class Renderer {
       for (let i = 0; i < 8; i++) for (let ax = 0; ax < 3; ax++) if (!(i >> ax & 1)) { const f = j => [0, 1, 2].map(k => j >> k & 1 ? b[k] : a[k]); E(g, f(i), f(i | 1 << ax), w) }
     }
     const rect = (g, ax, v, a, b, k = 0, w = 0.5) => { const [p, q] = [0, 1, 2].filter(x => x !== ax), f = (s, t) => { const r = [0, 0, 0]; r[ax] = v; r[p] = s; r[q] = t; return r }, n = [0, 0, 0]; n[ax] = 1; const P = [f(a[0], a[1]), f(b[0], a[1]), f(b[0], b[1]), f(a[0], b[1])]; quad(g, P, n, k); if (w) P.forEach((x, i) => E(g, x, P[(i + 1) % 4], w)) }
-    const F = K.feet, g = m.gpu, r = m.rad, p = m.psu
-    box('case', [0, F, 0], [K.L, K.H, K.W], 1.3, false)
-    rect('case', 2, 0, [0, F], [K.L, K.H], 0, 0); rect('case', 0, 0, [F, 0], [K.H, K.W], 0, 0); rect('case', 2, K.tray, [0, F], [K.winX0, K.H], 0, .5); rect('case', 2, K.tray, [K.winX1, F], [K.L, K.H], 0, .4); rect('case', 0, K.L, [F, 0], [K.H, K.tray + 6], 0, .5)
-    if (c.glass) rect('glass', 2, K.W, [0, F], [K.L, K.H], 0, .8)
-    rect('mesh', 0, K.L, [F + 8, K.tray + 6], [K.H - 8, K.W - 8], 1); for (const y of [F, K.H]) rect('mesh', 1, y, [18, K.tray + 4], [K.L - 24, K.W - 10], 1)
-    rect('mesh', 2, 0, [r.x0 + 4, r.y0], [r.x1 - 4, r.y1], 1); rect('mesh', 0, 0, [g.y0, g.z0], [c.board.y + 100, g.z1 - 6], 1); rect('mesh', 2, 0, [4, p.y0 + 4], [p.x1 - 4, p.y1 - 4], 1)
+    const g = m.gpu, x = m.hx, p = m.psu
+    // rectángulo menos sus aberturas, en piezas
+    const cut = (r, holes) => holes.reduce((L, h) => L.flatMap(q => { const a = Math.max(q[0], h[0]), b = Math.max(q[1], h[1]), e = Math.min(q[2], h[2]), f = Math.min(q[3], h[3]); if (a >= e || b >= f) return [q]; return [[q[0], q[1], a, q[3]], [e, q[1], q[2], q[3]], [a, q[1], e, b], [a, f, e, q[3]]].filter(z => z[2] - z[0] > .5 && z[3] - z[1] > .5) }), [r])
+    const br = a => a.rect ?? [a.circ[0] - a.circ[2], a.circ[1] - a.circ[2], a.circ[0] + a.circ[2], a.circ[1] + a.circ[2]]
+    const disc = (ax, v, [u, w, R]) => { const [a, b] = [0, 1, 2].filter(k => k !== ax), q = t => { const z = [0, 0, 0]; z[ax] = v; z[a] = u + R * Math.cos(t); z[b] = w + R * Math.sin(t); return z }, n = [0, 0, 0], c0 = [0, 0, 0]; n[ax] = 1; c0[ax] = v; c0[a] = u; c0[b] = w; for (let i = 0; i < 32; i++) { const A = q(i / 32 * 6.2832), B = q((i + 1) / 32 * 6.2832); for (const z of [c0, A, B]) tri.mesh.push(...z.map(mm), ...n, gi.mesh, 1); E('mesh', A, B, .5) } }
+    const plate = (g0, ax, v, r, ab, w) => { for (const q of cut(r, ab.map(br))) rect(g0, ax, v, q.slice(0, 2), q.slice(2), 0, 0); if (w) rect(g0, ax, v, r.slice(0, 2), r.slice(2), 0, w); for (const a of ab) if (a.perforado) a.circ ? disc(ax, v, a.circ) : rect('mesh', ax, v, a.rect.slice(0, 2), a.rect.slice(2), 1); else rect(g0, ax, v, a.rect.slice(0, 2), a.rect.slice(2), 0, .5) }
+    box('case', [0, K.feet, 0], [K.L, K.H, K.W], 1.3, false)
+    for (const q of m.panels) if (q.material !== 'abierto') plate(q.material === 'vidrio' ? 'glass' : 'case', q.ax, q.pos, q.rect, q.ab, 0)
+    for (const t of m.parts) plate('case', t.ax, t.pos, t.rect, t.ab, 0)
     rect('desk', 1, 0, [-70, -60], [K.L + 70, K.W + 60], 0, .5)
-    for (const s of m.solids) box(s.foot ? 'case' : /CPU/.test(s.name) ? 'aio' : 'board', s.a, s.b, s.name === 'Placa madre' ? .9 : .7)
+    for (const s of m.solids) box(s.foot ? 'case' : s.cpu ? 'aio' : 'board', s.a, s.b, s.name === 'Placa madre' ? .9 : .7)
     box('gpu', [g.x0, g.yp, g.z0], [g.xt, g.y1, g.z1], .8); box('gpu', [g.x0, g.y0, g.z0], [g.x1, g.y1, g.z1], 1.2)
     for (let x = g.x0 + 8; x < g.x1; x += 7) for (const z of [g.z0, g.z1]) E('gpu', [x, g.yf, z], [x, g.yp, z], .35)
-    box('aio', [r.x0, r.y0, r.z0], [r.x1, r.y1, r.z1], 1); for (let y = r.y0 + 8; y < r.y1 - 4; y += 9) E('aio', [r.x0, y, r.z1], [r.x1, y, r.z1], .35)
-    box('psu', [p.x0, p.y0, p.z0], [p.x1, p.y1, p.z1], 1)
+    if (x) { box('aio', x.a, x.b, 1); const L = x.tipo === 'aio' ? x.short : 2, W = x.tipo === 'aio' ? x.long : 1; for (let v = x.a[L] + 6; v < x.b[L] - 3; v += x.tipo === 'aio' ? 9 : 5) { const a = x.a.slice(), b = x.b.slice(); a[L] = b[L] = v; a[x.ax] = b[x.ax] = x.inner; a[W] = x.a[W]; b[W] = x.b[W]; E('aio', a, b, .35) } }
+    box('psu', p.a, p.b, 1)
     const tube = (gr, path, rad, n = 10) => {
       const P = spline(path, 40).map(q => q.map(mm)); let pv
       const ring = P.map((q, i) => {
@@ -182,15 +185,14 @@ export class Renderer {
       for (let i = 0; i + 1 < ring.length; i++) for (let j = 0; j < n; j++) { const A = ring[i][j], B = ring[i][(j + 1) % n], C = ring[i + 1][(j + 1) % n], D = ring[i + 1][j]; for (const v of [A, B, C, A, C, D]) tri[gr].push(...v[0], ...v[1], gi[gr], 0) }
     }
     for (const h of m.hoses) tube('hose', h, 6)
-    tube('cable', [[132, g.y1 - 8, g.z1 + 4], [133, g.y0 + 12, g.z1 + 14], [142, F + 9, g.z1 + 6], [200, F + 7, g.z1 - 12], [250, F + 9, g.z1 - 18], [275, F + 24, K.tray + 20], [272, F + 34, K.tray - 20]], 4.5)
-    tube('cable', [[246, c.board.y + 122, m.zb + 6], [262, c.board.y + 122, m.zb + 16], [276, c.board.y + 118, m.zb], [276, c.board.y + 100, K.tray - 26]], 8)
+    for (const w of m.wires) tube('cable', w.path, w.r)
     this.fans = m.fans
     m.fans.forEach((f, i) => { // aspas en coordenadas locales (eje, radial, tangencial)
       const R0 = f.f.hub / 2000, R1 = f.f.D / 2000, th = Math.min(f.f.t, 20) / 2000, nb = f.key === 'gpu' ? 11 : 9, k = 10 + i, o = tri.fan, P = (ax, r, a) => [ax, r * Math.cos(a), r * Math.sin(a)]
       for (let b = 0; b < nb; b++) for (let s = 0; s < 4; s++) { const A = b / nb * 6.2832, r0 = R0 + (R1 - R0) * s / 4, r1 = R0 + (R1 - R0) * (s + 1) / 4, sw = q => A + (q - R0) / (R1 - R0) * .45, w = .42, a = P(-th * .8, r0, sw(r0)), e = P(th * .8, r0, sw(r0) + w), g2 = P(th * .8, r1, sw(r1) + w), h = P(-th * .8, r1, sw(r1)); for (const v of [a, e, g2, a, g2, h]) o.push(...v, .8, .4, .4, gi.fan, k) }
       for (let s = 0; s < 20; s++) { const a = s / 20 * 6.2832, b = (s + 1) / 20 * 6.2832; for (const v of [P(th, 0, 0), P(th, R0, a), P(th, R0, b)]) o.push(...v, 1, 0, 0, gi.fan, k) }
       const p1 = (f.axis + 1) % 3, q1 = (f.axis + 2) % 3
-      for (const e of (f.key === 'gpu' || f.key === 'psu') ? [0] : [-1, 1]) {
+      for (const e of f.int ? [0] : [-1, 1]) {
         const C = f.c.slice(); C[f.axis] += e * f.f.t / 2; const v = a => { const z = C.slice(); z[p1] += f.f.D / 2 * Math.cos(a); z[q1] += f.f.D / 2 * Math.sin(a); return z }
         for (let s = 0; s < 40; s++) E('fan', v(s / 40 * 6.2832), v((s + 1) / 40 * 6.2832), .8)
         if (e) { const z = (a, b) => { const y = C.slice(); y[p1] += a * f.size / 2; y[q1] += b * f.size / 2; return y }; for (const [a, b, c2, d2] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) E('fan', z(a, b), z(c2, d2), .6) }
@@ -208,6 +210,7 @@ export class Renderer {
     const vs = Math.max(c.h * .75, 3), dim = this.lo.map((v, i) => Math.ceil((this.hi[i] - v) / vs)); this.tex?.destroy(); this.tex = this.dev.createTexture({ size: dim, dimension: '3d', format: 'rgba8unorm', usage: 8 | 4 }); this.vdim = dim
     this.dom = [G.n.map((n, i) => Math.max(n[1], this.lo[i] - 30)), G.n.map((n, i) => Math.min(n[n.length - 2], this.hi[i] + 30))]
     this.reseed = true; this.lineOk = false; this.bgc = {}
+    const dk = [K.L, K.H, K.W].join(); if (this.dimKey !== dk) { this.dimKey = dk; Object.assign(this.cam, { target: [K.L / 2000, K.H / 2000 * .98, K.W / 2000], dist: .86 * Math.hypot(K.L, K.H, K.W) / 538 }); this.view.slice = [K.L / 2, K.H / 2, m.zb + (K.W - m.zb) * .47].map(Math.round) }
   }
   bg(q, key, extra = []) { // los buffers T/S1/S2 alternan con la paridad del solver
     const id = key + this.S.par; if (this.bgc[id]) return this.bgc[id]
@@ -242,10 +245,10 @@ export class Renderer {
     cs.end(); this.reseed = false
     const bg = theme.bg, ps = e.beginRenderPass({ colorAttachments: [{ view: this.ms.createView(), resolveTarget: this.ctx.getCurrentTexture().createView(), clearValue: { r: bg[0], g: bg[1], b: bg[2], a: 1 }, loadOp: 'clear', storeOp: 'discard' }], depthStencilAttachment: { view: this.depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' } })
     const use = (q, k, x) => { ps.setPipeline(q.pipe); ps.setBindGroup(0, this.bg(q, k, x)) }, R = this.rp
-    ps.setVertexBuffer(0, this.buf.tri); use(R.solid, 'solid'); for (const [k] of GROUPS) if (this.alpha[k] >= .97) ps.draw(this.ranges[k][1], 1, this.ranges[k][0])
+    ps.setVertexBuffer(0, this.buf.tri); use(R.solid, 'solid'); for (const [k] of GROUPS) if (this.ranges[k][1] && this.alpha[k] >= .97) ps.draw(this.ranges[k][1], 1, this.ranges[k][0])
     if (v.sx || v.sy || v.sz) { use(R.slice, 'slice');[v.sx, v.sy, v.sz].forEach((s, i) => s && ps.draw(6, 1, 0, i)) }
     ps.setVertexBuffer(0, this.buf.edge); if (v.edges) { use(R.edge, 'edge'); ps.draw(6, this.nEdge) }
-    ps.setVertexBuffer(0, this.buf.tri); use(R.trans, 'trans'); for (const [k] of GROUPS) if (this.alpha[k] < .97 && this.alpha[k] > .002) ps.draw(this.ranges[k][1], 1, this.ranges[k][0])
+    ps.setVertexBuffer(0, this.buf.tri); use(R.trans, 'trans'); for (const [k] of GROUPS) if (this.ranges[k][1] && this.alpha[k] < .97 && this.alpha[k] > .002) ps.draw(this.ranges[k][1], 1, this.ranges[k][0])
     if (v.volume) { use(R.volume, 'volume', [this.tex.createView(), this.samp]); ps.draw(36) }
     if (v.lines) { use(R.line, 'ldraw'); ps.draw(6, NS * (SL - 1)) }
     if (v.vectors) { use(R.vec, 'vdraw'); ps.draw(6, nv[0] * nv[1] * nv[2] * 3) }

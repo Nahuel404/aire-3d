@@ -1,0 +1,15 @@
+{
+  "$schema": "../../esquemas/ventilador.schema.json",
+  "id": "generico-120x25",
+  "nombre": "Genérico ARGB 120 × 25 mm",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "tamano": 120,
+  "espesor": 25,
+  "aspas": 114,
+  "cubo": 42,
+  "rpmNominal": 1500,
+  "caudalMax": 50,
+  "presionMax": 14
+}

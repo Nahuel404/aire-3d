@@ -1,0 +1,147 @@
+{
+  "$schema": "../../esquemas/gabinete.schema.json",
+  "id": "solarmax-cm-w300",
+  "nombre": "Solarmax CM-W300",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": ["https://solarmax.lat/productos/gabinetes/gaming/cm-w300/"],
+  "notas": "Dimensiones exteriores y posiciones de ventiladores: ficha del fabricante. Radiador: medido sobre foto (±10 mm). Bandeja, ventana y área abierta de las chapas: estimadas.",
+  "dimensiones": {"profundidad": 350, "altura": 304, "ancho": 275, "patas": 20},
+  "juntas": 0.6,
+  "paneles": {
+    "frente": {
+      "material": "chapa",
+      "aberturas": [
+        {
+          "id": "malla-frontal",
+          "nombre": "Malla frontal",
+          "rect": [8, 104, 276, 267],
+          "perforado": {"area": 0.5, "agujero": 1.5, "espesor": 0.8}
+        }
+      ]
+    },
+    "trasera": {
+      "material": "chapa",
+      "aberturas": [
+        {
+          "id": "rejilla-trasera",
+          "nombre": "Rejilla trasera",
+          "circulo": [212, 206, 58],
+          "perforado": {"area": 0.65, "agujero": 6, "espesor": 0.8}
+        },
+        {
+          "id": "ranuras-pcie",
+          "nombre": "Ranuras PCIe",
+          "rect": [20, 116, 106, 236],
+          "perforado": {"area": 0.3, "agujero": 4, "espesor": 0.8}
+        },
+        {
+          "id": "trasera-camara-2",
+          "nombre": "Trasera 2.ª cámara",
+          "rect": [164, 12, 272, 86],
+          "perforado": {"area": 0.1, "agujero": 4, "espesor": 0.8}
+        }
+      ]
+    },
+    "techo": {
+      "material": "chapa",
+      "aberturas": [
+        {
+          "id": "techo",
+          "nombre": "Techo perforado",
+          "rect": [18, 102, 326, 265],
+          "perforado": {"area": 0.45, "agujero": 4, "espesor": 0.8}
+        }
+      ]
+    },
+    "piso": {
+      "material": "chapa",
+      "aberturas": [
+        {
+          "id": "piso",
+          "nombre": "Piso perforado",
+          "rect": [18, 102, 326, 265],
+          "perforado": {"area": 0.45, "agujero": 4, "espesor": 0.8}
+        }
+      ]
+    },
+    "lateral": {
+      "material": "chapa",
+      "aberturas": [
+        {
+          "id": "lateral-radiador",
+          "nombre": "Lateral (radiador)",
+          "rect": [35, 161, 304, 281],
+          "perforado": {"area": 0.5, "agujero": 4, "espesor": 0.8}
+        },
+        {
+          "id": "lateral-fuente",
+          "nombre": "Lateral (fuente)",
+          "circulo": [75, 79, 68],
+          "perforado": {"area": 0.5, "agujero": 4, "espesor": 0.8}
+        }
+      ]
+    },
+    "vidrio": {"material": "vidrio"}
+  },
+  "tabiques": [
+    {
+      "id": "bandeja",
+      "nombre": "Bandeja de la placa",
+      "eje": "z",
+      "posicion": 98,
+      "rect": [0, 0, 350, 284],
+      "aberturas": [
+        {"id": "ventana", "nombre": "Ventana de la bandeja", "rect": [250, 6, 335, 278]},
+        {
+          "id": "pasacables",
+          "nombre": "Pasacables",
+          "rect": [20, 251, 95, 276],
+          "perforado": {"area": 0.45, "agujero": 15, "espesor": 1}
+        }
+      ]
+    }
+  ],
+  "placa": {"posicion": [3, 6, 98], "formatos": ["Micro-ATX", "Mini-ITX"]},
+  "fuente": {"posicion": [0, 4, 0], "aspira": "lateral"},
+  "montajes": [
+    {
+      "id": "frente",
+      "nombre": "Frontal",
+      "panel": "frente",
+      "centros": [[82, 186.5], [202, 186.5]],
+      "tamano": 120,
+      "separacion": 3,
+      "deFabrica": "entra"
+    },
+    {
+      "id": "trasero",
+      "nombre": "Trasero",
+      "panel": "trasera",
+      "centros": [[212, 206]],
+      "tamano": 120,
+      "separacion": 3,
+      "deFabrica": "sale"
+    },
+    {
+      "id": "lateral",
+      "nombre": "Lateral",
+      "panel": "lateral",
+      "centros": [[229.5, 221], [109.5, 221]],
+      "tamano": 120,
+      "separacion": 3,
+      "radiador": 240
+    },
+    {"id": "techo", "nombre": "Techo", "panel": "techo", "centros": [[105, 186.5], [225, 186.5]], "tamano": 120, "separacion": 3},
+    {
+      "id": "piso",
+      "nombre": "Piso",
+      "panel": "piso",
+      "centros": [[105, 186.5], [225, 186.5]],
+      "tamano": 120,
+      "separacion": 1,
+      "sugerido": "generico-120x15"
+    }
+  ],
+  "limites": {"gpuLargo": 340, "coolerAlto": 157}
+}

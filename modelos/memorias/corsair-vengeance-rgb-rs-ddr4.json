@@ -1,0 +1,10 @@
+{
+  "$schema": "../../esquemas/memoria.schema.json",
+  "id": "corsair-vengeance-rgb-rs-ddr4",
+  "nombre": "Corsair Vengeance RGB RS DDR4",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "alto": 45,
+  "largo": 133
+}

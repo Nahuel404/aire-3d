@@ -1,0 +1,24 @@
+name: Validar
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Formato, referencias y colisiones
+        run: npm run validar
+      - name: Compilar
+        run: node build.mjs
+      - name: Vulkan por software
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libvulkan1
+      - name: Física de cada equipo
+        run: npm run probar

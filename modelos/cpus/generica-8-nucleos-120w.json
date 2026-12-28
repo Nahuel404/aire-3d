@@ -1,0 +1,12 @@
+{
+  "$schema": "../../esquemas/cpu.schema.json",
+  "id": "generica-8-nucleos-120w",
+  "nombre": "CPU genérica de 8 núcleos, 120 W",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "notas": "No es un producto real.",
+  "socket": "genérico",
+  "potencia": {"tipica": 90, "maxima": 160},
+  "termico": {"R": 0.35, "C": 100}
+}

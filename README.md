@@ -1,29 +1,40 @@
-# Aire 3D · CFD CM-W300
+# Aire 3D
 
-Simulador de flujo de aire y temperaturas. Navier-Stokes 3D en WebGPU, sin dependencias en tiempo de ejecución.
+Simulador CFD del flujo de aire y las temperaturas dentro del gabinete de una PC. Resuelve Navier-Stokes 3D en tu placa de video con WebGPU, en el navegador.
 
-## Usarlo
-En línea: https://nahuel404.github.io/aire-3d/ (usa la GPU de quien lo abre; en equipos modestos, agregá `#h=10`).
+**[Abrir el simulador](https://nahuel404.github.io/aire-3d/)** · Chrome o Brave de escritorio. En equipos modestos: [malla liviana](https://nahuel404.github.io/aire-3d/#h=10)
 
-Local: abrí `index.html` con Chrome o Brave (doble clic). No necesita servidor ni internet.
-`chrome://gpu` tiene que decir "WebGPU: Hardware accelerated". Para arrancar con otra malla: `index.html#h=10`.
+- Partículas, líneas de corriente, cortes, presión, recirculación y procedencia del aire, todo sobre el campo calculado.
+- Ventiladores con curva presión-caudal, chapas y filtros como medios porosos, radiadores, coolers de torre y nodos térmicos.
+- Catálogo de gabinetes y componentes en JSON, abierto a aportes.
 
-## Compilarlo
+## ¿Tu gabinete no está?
+
+Se suma con un archivo JSON, sin programar. La guía está en **[CONTRIBUTING.md](CONTRIBUTING.md)**. Las mediciones reales de temperatura son especialmente bienvenidas.
+
+## Qué tan confiable es
+
+Sirve para **comparar configuraciones** entre sí. Los valores absolutos dependen de datos que muchas veces son estimados: curvas de ventiladores, área abierta de las mallas, disipadores. Cada modelo dice en `estado` y `notas` de dónde salen los suyos, y la app explica las simplificaciones en `[MODELO E INCERTIDUMBRE]`.
+
+## Desarrollo
+
 ```
 npm install
+npm run validar   # modelos: formato, referencias, colisiones
 npm run build     # genera index.html y dist/aire-3d-cfd.html
+npm run probar    # solver real por equipo; en Linux sin placa necesita mesa-vulkan-drivers
 ```
 
-## Módulos
 | Archivo | Responsabilidad |
 |---|---|
-| `src/config.js` | Datos editables, estimaciones y escenarios A–K |
-| `src/geometry.js` | Modelo paramétrico, colisiones, malla graduada, rasterizado y coeficientes de chapas |
-| `src/wgsl.js` | Núcleos WGSL: momento, presión, energía, trazadores, medición |
-| `src/solver.js` | Orquestación, multimalla + gradiente conjugado, balances |
-| `src/validate.js` | Pruebas, bancos de ventilador y ajuste de iteraciones |
-| `src/render.js` | Render WebGPU sobre los mismos buffers |
+| `modelos/`, `esquemas/` | Catálogo y su formato |
+| `src/config.js`, `src/esquema.js` | Arma la configuración desde el catálogo; validación |
+| `src/geometry.js` | Geometría, colisiones, malla graduada y materiales |
+| `src/wgsl.js`, `src/solver.js` | Núcleos numéricos y su orquestación |
+| `src/validate.js` | Pruebas de física dentro de la app |
+| `src/render.js` | Render WebGPU sobre los mismos buffers del solver |
 | `src/ui.js`, `src/main.js`, `src/doc.js` | Interfaz, ciclo de la aplicación y documentación del modelo |
 
-Se usa WebGPU directo en lugar de Three.js para dibujar desde los buffers del solver sin copiarlos.
-La fuente JetBrains Mono se incluye con su licencia OFL en `fonts/LICENSE`.
+## Licencia
+
+[MIT](LICENSE). JetBrains Mono se incluye con su licencia OFL en `fonts/LICENSE`. El proyecto no está afiliado a los fabricantes mencionados.

@@ -1,5 +1,7 @@
 // Aplicación: une motor, render e interfaz. El tiempo físico avanza por lotes de pasos, independiente de los FPS.
-import { defaults, clone, merge, SCENARIOS, AIR } from './config.js'
+import { CATALOGO, ESQUEMAS, FIRMA } from 'catalogo'
+import { defaults, clone, escenarios, resolver, conPieza, setCatalog, CAT, AIR } from './config.js'
+import { validarEsquema, reglas } from './esquema.js'
 import { buildModel } from './geometry.js'
 import { Solver, initGPU, cfm } from './solver.js'
 import { Renderer } from './render.js'
@@ -9,8 +11,14 @@ import { validate, tune, runUntil } from './validate.js'
 const deep = (a, b, k) => { if (typeof b === 'number') return Number.isFinite(a) ? a + (b - a) * k : b; if (Array.isArray(b)) return b.map((v, i) => deep(a?.[i], v, k)); if (b && typeof b === 'object') { const o = {}; for (const q in b) o[q] = deep(a?.[q], b[q], k); return o } return b }
 const key = m => ({ q: cfm(m.Qin), g: cfm(m.gpu.Q), T: [m.gpu.Tin ?? 0, m.nodes.gpu.T, m.nodes.cool.T, m.nodes.psu.T, m.air.mean], e: (m.Hnet + m.Hwall - m.gen) / Math.max(m.gen, 1) })
 
+// catálogo del repo + modelos propios guardados en este navegador
+const MIOS = 'aire3d-modelos', mios = () => { try { return JSON.parse(localStorage.getItem(MIOS)) ?? {} } catch { return {} } }
+const errores = (col, o, cat) => { const e = validarEsquema(o, ESQUEMAS[col]); return e.length ? e : reglas(col, o, cat) }
+setCatalog(CATALOGO); for (const [col, L] of Object.entries(mios())) for (const [id, o] of Object.entries(L)) if (CAT[col] && !errores(col, o, CAT).length) CAT[col][id] = o
 class App {
-  constructor(dev) { this.cfg = defaults(); this.name = 'A · Configuración original'; try { const q = JSON.parse(localStorage.getItem('aire3d-cfg')); if (q) { const c = merge(defaults(), q.cfg); if (!buildModel(c).issues.some(i => i.level === 'error') && c.h >= 2.5) { this.cfg = c; this.name = q.name } } } catch { } { const h = parseFloat(new URLSearchParams(location.hash.slice(1)).get('h')); if (h >= 1.25 && h <= 20) this.cfg.h = h } this.duty = 90; this.fps = 60; this.autoPause = true; this.batchN = 2; this.running = true; this.rate = 0; this.saved = []; this.dev = dev; try { this.saved = JSON.parse(localStorage.getItem('aire3d') ?? '[]') } catch { } }
+  constructor(dev) { const hp = new URLSearchParams(location.hash.slice(1)), he = CAT.equipos[hp.get('equipo')]; this.cfg = he ? resolver(he) : defaults(); this.name = 'A · Configuración original'
+    if (!he) try { const q = JSON.parse(localStorage.getItem('aire3d-cfg')); if (q?.cfg?.v === 2) { let c = q.cfg; if (q.firma !== FIRMA) c = Object.assign(resolver(CAT.equipos[c.eq.id] ?? c.eq), { h: c.h, tamb: c.tamb }); if (!buildModel(c).issues.some(i => i.level === 'error') && c.h >= 2.5) { this.cfg = c; this.name = q.firma === FIRMA ? q.name : this.name } } } catch { }
+    { const h = parseFloat(hp.get('h')); if (h >= 1.25 && h <= 20) this.cfg.h = h } this.duty = 90; this.fps = 60; this.autoPause = true; this.batchN = 2; this.running = true; this.rate = 0; this.saved = []; this.dev = dev; try { this.saved = JSON.parse(localStorage.getItem('aire3d') ?? '[]') } catch { } }
   async start() {
     this.sim = new Solver(this.dev); this.ren = new Renderer(this.dev, $('cv'), this.sim); this.sim.build(this.cfg); this.ren.setModel(); this.ui = new UI(this); this.ui.issues(this.sim.model.issues); this.clear()
     const mq = matchMedia('(prefers-color-scheme: dark)'), th = () => { const p = s => { const c = getComputedStyle(document.documentElement).getPropertyValue(s).trim().slice(1), h = c.length === 3 ? [...c].map(x => x + x) : c.match(/../g); return h.map(x => parseInt(x, 16) / 255) }; this.theme = { bg: p('--bg'), fg: p('--fg') } }; th(); mq.addEventListener('change', th)
@@ -25,13 +33,22 @@ class App {
   clear() { this.avg = null; this.marks = []; this.status = 'TRANSITORIO'; this.steady = false; this.held = false; this.t0 = 0; if (this.ui) this.resume() }
   dyn(k, Q) { const f = this.sim.R.fans.find(f => 'fan:' + f.group.slice(4) === k); return f && Q > 0 ? this.cfg.fanK * .5 * AIR.rho * (Q / f.area) ** 2 : 0 }
   invalid() { return this.sim.model.issues.some(i => i.level === 'error') || this.blocked }
-  keep() { try { localStorage.setItem('aire3d-cfg', JSON.stringify({ cfg: this.cfg, name: this.name })) } catch { } }
+  keep() { try { localStorage.setItem('aire3d-cfg', JSON.stringify({ cfg: this.cfg, name: this.name, firma: FIRMA })) } catch { } }
   geo() { // cambios de geometría o materiales; si la malla no cambia se conserva el campo
     const m = buildModel(this.cfg); this.ui.issues(m.issues); this.blocked = m.issues.some(i => i.level === 'error'); this.ui.sync(); if (this.blocked) { this.status = 'GEOMETRÍA IMPOSIBLE · simulación detenida'; this.last = null; this.avg = null; this.ui.tick(null, null, this.status); return }
-    try { this.sim.build(this.cfg) } catch (e) { this.blocked = true; this.ui.issues([{ level: 'error', msg: e.message }]); return } this.ren.setModel(); this.clear(); this.cfg.cg = Math.max(this.cfg.cg, 6); this.keep()
+    try { this.sim.build(this.cfg) } catch (e) { this.blocked = true; this.ui.issues([{ level: 'error', msg: e.message }]); return } this.ren.setModel(); this.last = null; this.clear(); this.cfg.cg = Math.max(this.cfg.cg, 6); this.keep()
   }
   param() { if (this.blocked) return; this.sim.uploadParams(); this.sim.restartAverage(); this.held = false; this.resume(); this.avg = null; this.marks = []; this.steady = false; this.status = 'TRANSITORIO'; this.keep() }
-  setCfg(c, keep) { if (!keep) this.name = 'A · Configuración original'; this.cfg = c; this.geo() }
+  setCfg(c, keep) { if (!keep) this.name = 'A · Configuración original'; this.cfg = c; if (JSON.stringify(c.eq) !== this.ui.eqKey) this.ui.rebuild(); this.geo(); this.ui.buildTags(); this.ui.up() }
+  usar(eq) { let c; try { c = Object.assign(resolver(eq), { h: this.cfg.h, tamb: this.cfg.tamb, accel: this.cfg.accel }) } catch (e) { this.ui.issues([{ level: 'error', msg: e.message }]); this.ui.rebuild(); return } this.setCfg(c) }
+  pieza(k, id) { try { this.usar(conPieza(this.cfg.eq, k, id)) } catch (e) { this.ui.rebuild(); this.ui.issues([{ level: 'error', msg: e.message }]) } }
+  probarModelo(col, txt) { // valida y carga un modelo escrito en el editor
+    let o; try { o = JSON.parse(txt) } catch (e) { return ['no es un JSON válido: ' + e.message] } const cat = { ...CAT, [col]: { ...CAT[col], [o?.id]: o } }, E = errores(col, o, cat); if (E.length) return E
+    const e = clone(this.cfg.eq); let q; try { if (col === 'equipos') q = o; else if (col === 'ventiladores') { q = e; for (const v of Object.values(q.ventiladores)) v.modelo = o.id } else if (col === 'memorias') { q = e; q.memoria.modelo = o.id } else { const k = { gabinetes: 'gabinete', placas: 'placa', cpus: 'cpu', gpus: 'gpu', fuentes: 'fuente', refrigeracion: 'refrigeracion' }[col], same = (k === 'refrigeracion' ? e.refrigeracion.modelo : e[k]) === o.id; q = same ? e : conPieza(e, k, o.id, cat) }
+      if (col !== 'equipos') q = { ...q, id: 'personalizado', nombre: 'Equipo personalizado' }; const R = reglas('equipos', q, cat); if (R.length) return R; const err = buildModel(resolver(q, cat)).issues.filter(i => i.level === 'error').map(i => i.msg); if (err.length) return err } catch (x) { return [x.message] }
+    CAT[col][o.id] = o; const M = mios(); (M[col] ??= {})[o.id] = o; try { localStorage.setItem(MIOS, JSON.stringify(M)) } catch { } this.ui.eqKey = null; this.usar(q); return []
+  }
+  olvidarModelos() { try { localStorage.removeItem(MIOS); localStorage.removeItem('aire3d-cfg') } catch { } }
   load(p, rpm) { Object.assign(this.cfg.power, p); this.cfg.fans.gpu.rpm = rpm; this.ui.sync(); this.param() }
   restart() { if (this.blocked) return; this.sim.reset(); this.ren.bgc = {}; this.clear() }
   resume() { if (this.auto) { this.auto = false; this.running = true; this.ui.play.textContent = 'PAUSAR' } }
@@ -59,8 +76,8 @@ class App {
   store() { try { localStorage.setItem('aire3d', JSON.stringify(this.saved)) } catch { } }
   async batch() { // corre cada escenario hasta régimen o 14 s físicos y guarda
     if (this.batching) { this.batching = false; return } this.batching = true; const base = clone(this.cfg); if (!this.running) this.toggleRun(); const done = []
-    for (const [id, name, fn] of SCENARIOS) {
-      if (!this.batching) break; const c = Object.assign(defaults(), { h: base.h, tamb: base.tamb, accel: Math.max(base.accel, 150) }); c.power = clone(base.power); c.fans.gpu.rpm = base.fans.gpu.rpm; fn(c); this.name = `${id} · ${name}`; this.setCfg(c, 1); if (this.blocked) { done.push(id + ' imposible'); continue }
+    for (const [id, name, fn] of escenarios(resolver(base.eq))) {
+      if (!this.batching) break; const c = Object.assign(resolver(base.eq), { h: base.h, tamb: base.tamb, accel: Math.max(base.accel, 150) }); c.power = clone(base.power); c.fans.gpu.rpm = base.fans.gpu.rpm; fn(c); this.name = `${id} · ${name}`; this.setCfg(c, 1); if (this.blocked) { done.push(id + ' imposible'); continue }
       const t0 = this.last?.time > 0 && !this.sim.steps ? 0 : null; let s0 = null; await new Promise(res => { this.onTick = m => { s0 ??= Math.min(m.time, t0 ?? m.time); if (this.steady || m.time - s0 > 14 || !this.batching) { this.onTick = null; res() } } })
       if (!this.batching) break; const e = { name: this.name, cfg: clone(this.cfg), m: this.avg, ok: this.steady }, i = this.saved.findIndex(s => s.name === e.name); i >= 0 ? this.saved[i] = e : this.saved.push(e); this.store()
     } this.batching = false; this.ui.compare()
@@ -81,7 +98,7 @@ class App {
   gridStudy() {
     return this.exclusive('Estudio de convergencia de malla', async (out, prog, stop) => {
       const L = [14, 10, 7, 5].concat(this.cfg.h < 5 ? [this.cfg.h] : []), rows = [], s = new Solver(this.dev)
-      const f = [['Entrada total [CFM]', m => cfm(m.Qin)], ['Caudal GPU [CFM]', m => cfm(m.gpu.Q)], ['Radiador [CFM]', m => cfm(Math.abs(m.rad.Q ?? 0))], ['Neto piso [CFM]', m => cfm(m.ports['port:floor']?.Q ?? 0)], ['Aspira GPU [°C]', m => m.gpu.Tin], ['Disipador GPU [°C]', m => m.nodes.gpu.T], ['Refrigerante [°C]', m => m.nodes.cool.T], ['Recirculación GPU [%]', m => m.gpu.recirc * 100]]
+      const f = [['Entrada total [CFM]', m => cfm(m.Qin)], ['Caudal GPU [CFM]', m => cfm(m.gpu.Q)], ['Radiador [CFM]', m => cfm(Math.abs(m.rad.Q ?? 0))], ['Neto piso [CFM]', m => cfm(Object.values(m.ports).filter(p => p.port === 3).reduce((a, p) => a + p.Q, 0))], ['Aspira GPU [°C]', m => m.gpu.Tin], ['Disipador GPU [°C]', m => m.nodes.gpu.T], ['Refrigerante [°C]', m => m.nodes.cool.T], ['Recirculación GPU [%]', m => m.gpu.recirc * 100]]
       const show = () => out(`<div class="x"><table><tr><th>Celda<th>Celdas${f.map(x => `<th>${x[0]}`).join('')}</tr>${rows.map(r => `<tr><td>${n(r.h, 2)} mm<td>${n(r.N / 1e6, 2)} M${f.map(x => `<td>${n(x[1](r.m))}`).join('')}</tr>`).join('')}${rows.length > 1 ? `<tr><td colspan=2>Cambio en el último refinamiento${f.map(x => { const d = x[1](rows.at(-1).m) - x[1](rows.at(-2).m); return `<td>${d >= 0 ? '+' : ''}${n(d)}` }).join('')}</tr>` : ''}</table></div><p>Ese último cambio es una cota razonable del error numérico. No incluye el error de las curvas ni de los datos estimados.</p>`)
       try { for (const h of L) { const c = clone(this.cfg); c.h = h; c.accel = 300; c.cg = 6; s.build(c); let a = null, k = 0; const t0 = performance.now(); await runUntil(s, 5, { stop, onTick: m => { if (m.time > 3.5) { k++; a = a ? deep(a, m, 1 / k) : m } prog(`${h} mm: ${n(m.time, 2)} de 5 s físicos (${((performance.now() - t0) / 1000).toFixed(0)} s)`) } }); rows.push({ h, N: s.N, m: a }); show() } } finally { s.destroy() }
     })

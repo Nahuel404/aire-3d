@@ -1,0 +1,41 @@
+{
+  "$schema": "../../esquemas/equipo.schema.json",
+  "id": "cm-w300-rtx-5070",
+  "nombre": "CM-W300 · Ryzen 5 5600XT · RTX 5070",
+  "autor": "Nahuel404",
+  "gabinete": "solarmax-cm-w300",
+  "placa": "asus-prime-b550m-a",
+  "cpu": "amd-ryzen-5-5600xt",
+  "gpu": "msi-rtx-5070-ventus-2x-oc",
+  "fuente": "asus-prime-750w-gold",
+  "memoria": {"modelo": "corsair-vengeance-rgb-rs-ddr4", "cantidad": 2},
+  "refrigeracion": {"modelo": "generica-aio-240", "montaje": "lateral", "sentido": "sale", "rpm": 1500},
+  "ventiladores": {
+    "frente": {"modelo": "generico-120x25", "sentido": "entra", "rpm": 1200},
+    "trasero": {"modelo": "generico-120x25", "sentido": "sale", "rpm": 1200}
+  },
+  "potencias": {"gpu": 250, "cpu": 55, "vrm": 7, "ram": 5, "ssd": 4, "placa": 8, "fuente": 38},
+  "ajustes": {"gpuPiso": 20, "gpuPlaca": 10},
+  "cables": [
+    {
+      "nombre": "Cable GPU",
+      "caja": [[118, 0, 244], [146, 50, 260]],
+      "arrastre": 28,
+      "grosor": 4.5,
+      "recorrido": [[132, 62, 246], [133, 32, 256], [142, 9, 248], [200, 7, 230], [250, 9, 224], [275, 24, 118], [272, 34, 78]]
+    },
+    {"nombre": "Cable GPU (piso)", "caja": [[130, 0, 220], [250, 13, 246]], "arrastre": 28},
+    {
+      "nombre": "Cable 24 pines",
+      "caja": [[236, 101, 106], [256, 158, 132]],
+      "arrastre": 34,
+      "grosor": 8,
+      "recorrido": [[246, 128, 112], [262, 128, 122], [276, 124, 106], [276, 106, 72]]
+    },
+    {"nombre": "Cableado 2.ª cámara", "caja": [[152, 0, 25], [195, 157, 98]], "arrastre": 26}
+  ],
+  "mangueras": [
+    [[91, 192, 148], [116, 242, 168], [183, 264, 161], [262, 264, 136], [285, 252, 78], [302, 261, 40]],
+    [[105, 192, 148], [130, 242, 176], [183, 248, 161], [262, 246, 136], [285, 230, 78], [302, 235, 40]]
+  ]
+}

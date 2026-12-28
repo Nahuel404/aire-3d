@@ -1,12 +1,17 @@
 {
-  "name": "aire",
-  "type": "module",
+  "name": "aire-3d",
   "private": true,
+  "type": "module",
+  "license": "MIT",
   "scripts": {
-    "build": "node build.mjs"
+    "validar": "node scripts/validar.mjs",
+    "build": "node scripts/validar.mjs && node build.mjs",
+    "probar": "node scripts/probar.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "^0.28.2"
   },
-  "dependencies": {}
+  "optionalDependencies": {
+    "webgpu": "^0.6.2"
+  }
 }

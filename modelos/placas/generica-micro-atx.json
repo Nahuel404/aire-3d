@@ -1,0 +1,18 @@
+{
+  "$schema": "../../esquemas/placa.schema.json",
+  "id": "generica-micro-atx",
+  "nombre": "Placa Micro-ATX genérica",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "notas": "Distribución típica Micro-ATX de 244 × 244 mm.",
+  "formato": "Micro-ATX",
+  "ancho": 244,
+  "alto": 244,
+  "cpu": [95, 174],
+  "ranuraGpu": 77,
+  "ram": {"x": 157, "paso": 18, "y": 105},
+  "conectores": [-3, 106, 41, 238, 38],
+  "disipadores": [[43, 140, 60, 214, 28]],
+  "ssd": [101, 86, 181, 104]
+}

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Abrir el simulador
+    url: https://nahuel404.github.io/aire-3d/
+    about: Para mostrar tu PC alcanza con [COMPARTIR]. No hace falta abrir un issue.

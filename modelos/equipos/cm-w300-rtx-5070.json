@@ -1,7 +1,6 @@
 {
   "$schema": "../../esquemas/equipo.schema.json",
   "id": "cm-w300-rtx-5070",
-  "nombre": "CM-W300 · Ryzen 5 5600XT · RTX 5070",
   "autor": "Nahuel404",
   "gabinete": "solarmax-cm-w300",
   "placa": "asus-prime-b550m-a",

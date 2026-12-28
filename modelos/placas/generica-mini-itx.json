@@ -1,0 +1,18 @@
+{
+  "$schema": "../../esquemas/placa.schema.json",
+  "id": "generica-mini-itx",
+  "nombre": "Placa Mini-ITX genérica",
+  "autor": "Nahuel404",
+  "estado": "estimado",
+  "fuentes": [],
+  "notas": "Distribución típica Mini-ITX de 170 × 170 mm.",
+  "formato": "Mini-ITX",
+  "ancho": 170,
+  "alto": 170,
+  "cpu": [85, 100],
+  "ranuraGpu": 16,
+  "ram": {"x": 146, "paso": 9, "y": 32},
+  "conectores": [-3, 30, 38, 162, 38],
+  "disipadores": [[41, 66, 53, 134, 24]],
+  "ssd": [60, 24, 130, 46]
+}

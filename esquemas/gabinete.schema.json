@@ -339,6 +339,12 @@
    "required": [],
    "additionalProperties": false,
    "description": "Máximos que publica el fabricante"
+  },
+  "corto": {
+   "type": "string",
+   "description": "Nombre corto para armar el nombre de los equipos. Ej.: \"RTX 5070\", \"Ryzen 5 5600XT\", \"CM-W300\"",
+   "minLength": 2,
+   "maxLength": 24
   }
  },
  "required": [
@@ -353,7 +359,8 @@
   "paneles",
   "placa",
   "fuente",
-  "montajes"
+  "montajes",
+  "corto"
  ],
  "additionalProperties": false,
  "$defs": {

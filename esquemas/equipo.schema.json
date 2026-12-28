@@ -12,14 +12,9 @@
    "description": "Igual al nombre del archivo, sin .json",
    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
   },
-  "nombre": {
-   "type": "string",
-   "description": "Nombre visible",
-   "minLength": 3
-  },
   "autor": {
    "type": "string",
-   "description": "Tu usuario de GitHub"
+   "description": "Usuario de GitHub de quien lo cargó primero"
   },
   "notas": {
    "type": "string",
@@ -206,6 +201,12 @@
      "description": "Medido: de la placa a la GPU, mm",
      "minimum": 0,
      "maximum": 60
+    },
+    "gpuRpm": {
+     "type": "number",
+     "description": "rpm de la GPU en carga",
+     "minimum": 0,
+     "maximum": 6000
     }
    },
    "required": [],
@@ -292,10 +293,14 @@
   },
   "mediciones": {
    "type": "array",
-   "description": "Temperaturas reales, para calibrar",
+   "description": "Temperaturas reales, una por persona o por prueba. Si tu equipo ya existe, sumá la tuya acá",
    "items": {
     "type": "object",
     "properties": {
+     "autor": {
+      "type": "string",
+      "description": "Tu usuario de GitHub"
+     },
      "fecha": {
       "type": "string",
       "description": "AAAA-MM-DD",
@@ -309,7 +314,9 @@
      },
      "gpuWatts": {
       "type": "number",
-      "description": ""
+      "description": "",
+      "minimum": 1,
+      "maximum": 1000
      },
      "cpuWatts": {
       "type": "number",
@@ -317,11 +324,15 @@
      },
      "gpuTemp": {
       "type": "number",
-      "description": "°C del chip"
+      "description": "°C del chip",
+      "minimum": 20,
+      "maximum": 120
      },
      "cpuTemp": {
       "type": "number",
-      "description": "°C"
+      "description": "°C",
+      "minimum": 15,
+      "maximum": 120
      },
      "liquidoTemp": {
       "type": "number",
@@ -337,18 +348,24 @@
      }
     },
     "required": [
+     "autor",
      "fecha",
-     "ambiente"
+     "ambiente",
+     "gpuWatts",
+     "gpuTemp"
     ],
     "additionalProperties": false
    },
    "minItems": 0
+  },
+  "plantilla": {
+   "type": "boolean",
+   "description": "Sólo para equipos genéricos de ejemplo, que no llevan mediciones"
   }
  },
  "required": [
   "$schema",
   "id",
-  "nombre",
   "autor",
   "gabinete",
   "placa",
@@ -360,5 +377,6 @@
   "ventiladores",
   "potencias"
  ],
- "additionalProperties": false
+ "additionalProperties": false,
+ "description": "Una PC completa con mediciones reales. El nombre visible lo arma la app con las piezas."
 }

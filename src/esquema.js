@@ -1,5 +1,7 @@
 // Valida un JSON contra los esquemas de /esquemas. Lo usan la app, `npm run validar` y el control de los pull requests.
 // Implementa el subconjunto de JSON Schema que usan esos archivos; las reglas viven sólo en los esquemas.
+import { DEFECTO } from './config.js'
+import { slug } from './equipos.js'
 const tipo = v => v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v
 const NOM = { object: 'un objeto {}', array: 'una lista []', string: 'un texto', number: 'un número', integer: 'un entero', boolean: 'true o false' }
 export function validarEsquema(v, s, raiz = s, ruta = '') {
@@ -8,7 +10,7 @@ export function validarEsquema(v, s, raiz = s, ruta = '') {
   if (s.type) { const t = tipo(v), ok = s.type === 'integer' ? Number.isInteger(v) : s.type === 'number' ? t === 'number' && Number.isFinite(v) : t === s.type; if (!ok) return [`${en}: tiene que ser ${NOM[s.type]}`] }
   if (s.enum && !s.enum.includes(v)) e.push(`${en}: "${v}" no vale; opciones: ${s.enum.join(', ')}`)
   if (typeof v === 'number') { if (v < s.minimum) e.push(`${en}: ${v} es menor que el mínimo (${s.minimum})`); if (v > s.maximum) e.push(`${en}: ${v} supera el máximo (${s.maximum})`) }
-  if (typeof v === 'string') { if (s.pattern && !new RegExp(s.pattern).test(v)) e.push(`${en}: "${v}" no tiene el formato esperado`); if (v.length < (s.minLength ?? 0)) e.push(`${en}: es demasiado corto`) }
+  if (typeof v === 'string') { if (s.pattern && !new RegExp(s.pattern).test(v)) e.push(`${en}: "${v}" no tiene el formato esperado`); if (v.length < (s.minLength ?? 0)) e.push(`${en}: es demasiado corto`); if (v.length > (s.maxLength ?? 1e9)) e.push(`${en}: supera los ${s.maxLength} caracteres`) }
   if (Array.isArray(v)) { if (v.length < (s.minItems ?? 0)) e.push(`${en}: necesita al menos ${s.minItems} elementos`); if (v.length > (s.maxItems ?? 1e9)) e.push(`${en}: admite hasta ${s.maxItems} elementos`); if (s.items) v.forEach((x, i) => e.push(...validarEsquema(x, s.items, raiz, `${ruta}[${i}]`))) }
   if (tipo(v) === 'object') {
     for (const k of s.required ?? []) if (!Object.hasOwn(v, k)) e.push(`${en}: falta "${k}"`)
@@ -20,7 +22,8 @@ export function validarEsquema(v, s, raiz = s, ruta = '') {
 export const COLECCIONES = { gabinetes: 'gabinete', placas: 'placa', cpus: 'cpu', gpus: 'gpu', memorias: 'memoria', refrigeracion: 'refrigeracion', ventiladores: 'ventilador', fuentes: 'fuente', equipos: 'equipo' }
 
 // Reglas que un esquema no puede expresar
-export function reglas(col, o, cat) {
+// `repo`: reglas que sólo importan para sumar algo al catálogo, no para probar en la app
+export function reglas(col, o, cat, repo = false) {
   const e = [], hay = (c, id, q) => { if (!cat[c]?.[id]) e.push(`${q}: no existe "${id}" en modelos/${c}`) }
   const curva = (c, q) => c?.forEach((p, i) => { if (i && (p[0] <= c[i - 1][0] || p[1] > c[i - 1][1])) e.push(`${q}: el caudal tiene que aumentar y la presión no puede subir (punto ${i + 1})`) })
   if (o.estado === 'ficha' && !o.fuentes?.length) e.push('estado "ficha": agregá en "fuentes" el link a la hoja de datos')
@@ -40,6 +43,12 @@ export function reglas(col, o, cat) {
       if (!(o.paneles[m.panel].aberturas ?? []).length && o.paneles[m.panel].material !== 'abierto') e.push(`montajes.${m.id}: el panel "${m.panel}" no tiene aberturas, el ventilador soplaría contra la chapa`)
     }
   }
+  if (repo && col === 'equipos') {
+    if (o.plantilla && !/^generic[oa]-/.test(o.gabinete)) e.push('"plantilla" es sólo para equipos con gabinete genérico')
+    if (!o.plantilla && !o.mediciones?.length && o.id !== DEFECTO) e.push('falta "mediciones": al catálogo van equipos con temperaturas reales. Para mostrar tu PC sin medir, usá [COMPARTIR] en la app')
+  }
+  if (repo && [o.autor, ...(o.mediciones ?? []).map(m => m.autor)].includes('tu-usuario')) e.push('cambiá "tu-usuario" por tu usuario de GitHub')
+  if (repo && col !== 'equipos' && !/^generic[oa]-/.test(o.id)) { const t = new Set(slug(o.nombre).split('-')); const x = o.id.split('-').filter(k => !t.has(k)); if (x.length) e.push(`el id tiene que salir del nombre: sobra "${x.join('", "')}". Sugerido: ${slug(o.nombre)}`) }
   if (col === 'equipos') {
     for (const [c, k] of [['gabinetes', 'gabinete'], ['placas', 'placa'], ['cpus', 'cpu'], ['gpus', 'gpu'], ['fuentes', 'fuente']]) hay(c, o[k], k); hay('memorias', o.memoria.modelo, 'memoria'); hay('refrigeracion', o.refrigeracion.modelo, 'refrigeracion')
     for (const k of o.cables ?? []) { if (!k.caja !== !k.arrastre) e.push(`cables "${k.nombre}": "caja" y "arrastre" van juntos`); if (!k.caja && !(k.recorrido && k.grosor)) e.push(`cables "${k.nombre}": necesita "recorrido" y "grosor"`) }

@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
@@ -20,5 +21,7 @@ jobs:
         run: node build.mjs
       - name: Vulkan por software
         run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libvulkan1
-      - name: Física de cada equipo
-        run: npm run probar
+      - name: Física de lo que cambió
+        run: |
+          CAMBIOS="$(git diff --name-only HEAD^1 HEAD)"; export CAMBIOS
+          npm run probar

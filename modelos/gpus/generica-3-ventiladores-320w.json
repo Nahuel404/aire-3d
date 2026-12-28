@@ -2,6 +2,7 @@
   "$schema": "../../esquemas/gpu.schema.json",
   "id": "generica-3-ventiladores-320w",
   "nombre": "GPU genérica de 3 ventiladores, 320 W",
+  "corto": "GPU 320 W",
   "autor": "Nahuel404",
   "estado": "estimado",
   "fuentes": [],

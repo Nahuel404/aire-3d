@@ -1,16 +1,19 @@
 # Regla estricta: el equipo por defecto no se cambia.
-# pull_request_target usa este archivo y el script tal como están en main, así que un pull request no puede desactivarlos.
-# Por seguridad NUNCA descargar ni ejecutar acá el código del pull request.
+# Corre después de "Validar". workflow_run usa este archivo y el script tal como están en main, así que un pull request
+# no puede modificarlos para pasar. Si un pull request no muestra el estado "Equipo por defecto" en verde, no se acepta.
+# Por seguridad NUNCA descargar ni ejecutar acá el código del pull request: sólo se lee por la API.
 name: Equipo por defecto
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, edited]
+  workflow_run:
+    workflows: [Validar]
+    types: [completed]
 permissions:
   contents: read
   pull-requests: read
+  statuses: write
 jobs:
   fijo:
-    if: github.repository == 'Nahuel404/aire-3d'
+    if: github.repository == 'Nahuel404/aire-3d' && github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,5 +22,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
           DUENO: ${{ github.repository_owner }}
+          LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

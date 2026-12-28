@@ -213,7 +213,7 @@
   },
   "cables": {
    "type": "array",
-   "description": "",
+   "description": "Opcional. Si no figura, los cables típicos se trazan solos; [] = sin cables. Ver CONTRIBUTING.md",
    "items": {
     "type": "object",
     "properties": {
@@ -223,7 +223,7 @@
      },
      "caja": {
       "type": "array",
-      "description": "Dos esquinas opuestas",
+      "description": "Avanzado: zona ocupada por un mazo suelto, como dos esquinas opuestas. Reemplaza al cálculo por recorrido",
       "items": {
        "type": "array",
        "description": "[x,y,z]",
@@ -238,19 +238,19 @@
      },
      "arrastre": {
       "type": "number",
-      "description": "Pa·s²/m² por metro. Mazo típico: 25 a 35",
+      "description": "Avanzado, va con \"caja\": Pa·s²/m² por metro. Mazo típico: 25 a 35",
       "minimum": 0,
       "maximum": 500
      },
      "grosor": {
       "type": "number",
-      "description": "Radio dibujado, mm",
+      "description": "Radio del mazo, mm. Con el recorrido alcanza para calcular cuánto frena el aire",
       "minimum": 1,
       "maximum": 20
      },
      "recorrido": {
       "type": "array",
-      "description": "Sólo para dibujarlo",
+      "description": "Puntos [x,y,z] en mm por donde pasa el cable, unidos con una curva",
       "items": {
        "type": "array",
        "description": "[x,y,z]",
@@ -264,9 +264,7 @@
      }
     },
     "required": [
-     "nombre",
-     "caja",
-     "arrastre"
+     "nombre"
     ],
     "additionalProperties": false
    },

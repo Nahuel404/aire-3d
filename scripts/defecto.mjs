@@ -9,13 +9,23 @@ export function protegidos() {
   const j = r => JSON.parse(fs.readFileSync(path.join(RAIZ, r), 'utf8')), e = j(`modelos/equipos/${FIJO}.json`), r = `modelos/refrigeracion/${e.refrigeracion.modelo}.json`, v = [j(r).ventilador, ...Object.values(e.ventiladores).map(x => x.modelo)]
   return new Set([`modelos/equipos/${FIJO}.json`, `modelos/gabinetes/${e.gabinete}.json`, `modelos/placas/${e.placa}.json`, `modelos/cpus/${e.cpu}.json`, `modelos/gpus/${e.gpu}.json`, `modelos/fuentes/${e.fuente}.json`, `modelos/memorias/${e.memoria.modelo}.json`, r, ...v.map(x => `modelos/ventiladores/${x}.json`), 'scripts/defecto.mjs', '.github/workflows/defecto.yml'])
 }
-// En GitHub: corre la copia de main y sólo LEE el pull request por la API; nunca ejecuta su código
+// En GitHub: corre la copia de main después de "Validar" y sólo LEE el pull request por la API; nunca ejecuta su código.
+// Deja el resultado como estado "Equipo por defecto" en el commit.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const { REPO, PR, DUENO, GH_TOKEN } = process.env, api = async p => { const r = await fetch('https://api.github.com/' + p, { headers: { authorization: `Bearer ${GH_TOKEN}`, accept: 'application/vnd.github+json' } }); if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`); return r.json() }
-  const pr = await api(`repos/${REPO}/pulls/${+PR}`), bad = [], tocados = []
-  for (let n = 1; ; n++) { const L = await api(`repos/${REPO}/pulls/${+PR}/files?per_page=100&page=${n}`); for (const f of L) tocados.push(f.filename, ...(f.previous_filename ? [f.previous_filename] : [])); if (L.length < 100) break }
-  if (tocados.length >= 3000) bad.push('el pull request es demasiado grande para revisarlo entero')
-  const cfg = await api(`repos/${REPO}/contents/src/config.js?ref=refs/pull/${+PR}/head`).catch(() => null); bad.push(...revisarConfig(cfg ? Buffer.from(cfg.content, 'base64').toString('utf8') : ''))
-  if (pr.user.login.toLowerCase() !== DUENO.toLowerCase()) { const P = protegidos(); for (const f of new Set(tocados)) if (P.has(f)) bad.push(`${f}: es parte del equipo por defecto y sólo lo modifica ${DUENO}. Si querés una variante, creá un archivo nuevo con otro id`) }
-  for (const m of bad) console.log(`::error::${m.replace(/[\r\n%]/g, ' ')}`); console.log(bad.length ? 'FALLA' : 'PASA: el equipo por defecto no cambia'); process.exit(bad.length ? 1 : 0)
+  const { REPO, SHA, DUENO, GH_TOKEN, LINK, SIMULAR } = process.env
+  const api = async (p, body) => { const r = await fetch(`https://api.github.com/repos/${REPO}/${p}`, { method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${GH_TOKEN}`, accept: 'application/vnd.github+json' }, body: body && JSON.stringify(body) }); if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`); return r.json() }
+  const todo = async p => { const o = []; for (let n = 1; ; n++) { const L = await api(`${p}${p.includes('?') ? '&' : '?'}per_page=100&page=${n}`); o.push(...L); if (L.length < 100) return o } }
+  const estado = async (state, description) => { console.log(state, '·', description); if (!SIMULAR) await api(`statuses/${SHA}`, { state, context: 'Equipo por defecto', description: description.slice(0, 138), target_url: LINK }) }
+  try {
+    if (!/^[0-9a-f]{40}$/.test(SHA)) throw new Error('commit inválido')
+    const prs = (await todo(`pulls?state=${SIMULAR ? 'all' : 'open'}`)).filter(p => p.head.sha === SHA && p.base.ref === 'main'); if (!prs.length) { console.log('ningún pull request abierto con ese commit'); process.exit(0) }
+    const bad = []
+    for (const pr of prs) {
+      const F = await todo(`pulls/${pr.number}/files`), tocados = new Set(F.flatMap(f => [f.filename, f.previous_filename].filter(Boolean))); if (F.length >= 3000) bad.push('el pull request es demasiado grande para revisarlo entero')
+      const cfg = await api(`contents/src/config.js?ref=${SHA}`).catch(() => null); bad.push(...revisarConfig(cfg ? Buffer.from(cfg.content, 'base64').toString('utf8') : ''))
+      if (pr.user.login.toLowerCase() !== DUENO.toLowerCase()) { const P = protegidos(); for (const f of tocados) if (P.has(f) || f.startsWith('.github/')) bad.push(`${f}: sólo lo modifica ${DUENO}`) }
+    }
+    for (const m of bad) console.log(`::error::${m.replace(/[\r\n%]/g, ' ')}`)
+    await estado(bad.length ? 'failure' : 'success', bad.length ? `${bad.length > 1 ? `${bad.length} problemas. ` : ''}${bad[0]}` : 'No cambia el equipo por defecto ni sus piezas'); process.exit(bad.length ? 1 : 0)
+  } catch (e) { console.log(`::error::${e.message}`); await estado('error', 'No se pudo revisar: no aceptar hasta que pase').catch(() => { }); process.exit(1) }
 }

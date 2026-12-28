@@ -34,8 +34,8 @@ npm run probar    # solver real por equipo; en Linux sin placa necesita mesa-vul
 | `modelos/`, `esquemas/` | Catálogo y su formato |
 | `src/config.js`, `src/esquema.js` | Arma la configuración desde el catálogo; validación |
 | `src/equipos.js` | Nombres, repetidos, buscador y enlaces |
-| `src/geometry.js` | Geometría, colisiones, malla graduada y materiales |
-| `src/wgsl.js`, `src/solver.js` | Núcleos numéricos y su orquestación |
+| `src/geometry.js` | Las piezas de una PC: geometría, colisiones y raster |
+| `src/solver.js` | Conecta la PC con el motor [aire-cfd](https://github.com/Nahuel404/aire-cfd), donde está la física |
 | `src/validate.js` | Pruebas de física dentro de la app |
 | `src/render.js` | Render WebGPU sobre los mismos buffers del solver |
 | `src/ui.js`, `src/main.js`, `src/doc.js` | Interfaz, ciclo de la aplicación y documentación del modelo |
